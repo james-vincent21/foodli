@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { currencySymbol } from "@/lib/money";
 import { PageHeader } from "@/components/ui/bits";
 import { ActionForm, Field, SubmitButton } from "@/components/ui/form";
-import { saveSettingsAction, saveTemplatesAction } from "@/server/actions/admin";
+import { EmailSettingsForm, TestEmailForm } from "@/components/admin/email-settings";
+import { ActionButton } from "@/components/ui/action-button";
+import { clearEmailSettingsAction, saveSettingsAction, saveTemplatesAction } from "@/server/actions/admin";
+import { isPlaceholderEmail } from "@/server/notifications";
+import { smtpConfig } from "@/server/notifications/providers";
+import { isSuperAdmin, superAdminEmails } from "@/server/super-admin";
 import { requireAdmin } from "@/server/context";
 import { stripeEnabled } from "@/server/env";
 import { DEFAULT_TEMPLATES, TEMPLATE_INFO, type Template, type TemplateKey } from "@/server/notifications/templates";
@@ -11,13 +16,24 @@ import { getSettings } from "@/server/settings";
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function AdminSettingsPage() {
-  await requireAdmin();
-  const s = await getSettings();
+  const me = await requireAdmin();
+  const iAmSuper = isSuperAdmin(me);
+  const [s, smtp] = await Promise.all([getSettings(), smtpConfig()]);
+  const from = /^(.*?)\s*<([^>]+)>$/.exec(s.emailFrom ?? "");
+  const emailDefaults = {
+    host: s.smtpHost ?? smtp?.host ?? "smtp.gmail.com",
+    port: s.smtpPort ?? smtp?.port ?? 465,
+    // Defaults to the super admin address from the environment (SUPER_ADMIN_EMAILS).
+    user: s.smtpUser ?? smtp?.user ?? superAdminEmails()[0] ?? "",
+    fromName: from?.[1] ?? "Foodli",
+    fromEmail: from && from[2] !== s.smtpUser ? from[2] : "",
+    hasPassword: Boolean(s.smtpPassEnc),
+  };
   const overrides = (s.notificationTemplates ?? {}) as Partial<Record<TemplateKey, Template>>;
   const services = [
     ["Stripe card payments", stripeEnabled()],
     ["SMS gateway", Boolean(process.env.SMS_API_URL)],
-    ["Email (SMTP or Resend)", Boolean((process.env.SMTP_USER && process.env.SMTP_PASS) || process.env.RESEND_API_KEY)],
+    ["Email (SMTP or Resend)", Boolean(smtp || process.env.RESEND_API_KEY)],
     ["Cloudinary file storage", Boolean(process.env.CLOUDINARY_URL || process.env.CLOUDINARY_CLOUD_NAME)],
     ["Redis background worker", Boolean(process.env.REDIS_URL)],
   ] as const;
@@ -58,6 +74,49 @@ export default async function AdminSettingsPage() {
           </ul>
         </section>
       </div>
+
+      <section id="email" className="card mt-6 p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold">Email sending</h2>
+            <p className="mt-1 text-sm text-muted">
+              {smtp ? (
+                <>
+                  Sending as <b className="text-ink">{smtp.from}</b> through {smtp.host}:{smtp.port}
+                  {smtp.source === "env" ? " (from the server's environment file)." : "."}
+                </>
+              ) : (
+                <span className="text-danger">Not set up: sign-up confirmations, password resets, invites and order emails are not sent.</span>
+              )}
+            </p>
+          </div>
+          <span className={smtp ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700" : "rounded-full bg-danger-soft px-3 py-1 text-xs font-semibold text-danger"}>{smtp ? "On" : "Off"}</span>
+        </div>
+        {iAmSuper ? (
+          <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_320px]">
+            <EmailSettingsForm defaults={emailDefaults} />
+            <div className="space-y-4 text-sm">
+              <div className="rounded-xl bg-cream/70 p-4 text-xs leading-relaxed text-ink/80">
+                <p className="mb-1 font-semibold text-ink">Using Gmail</p>
+                <ol className="list-decimal space-y-1 pl-4">
+                  <li>Turn on 2-Step Verification for the Google account.</li>
+                  <li>Open myaccount.google.com/apppasswords, create one named “Foodli” and copy the 16 letters.</li>
+                  <li>Here: Gmail, username = the Gmail address, password = those 16 letters.</li>
+                </ol>
+                <p className="mt-2">Gmail sends up to about 500 emails a day. For a foodli.uk address, create a mailbox in Hostinger → Emails and use “Hostinger email”.</p>
+              </div>
+              {smtp && <TestEmailForm to={isPlaceholderEmail(me.email) ? "" : me.email} />}
+              {s.smtpPassEnc && (
+                <ActionButton variant="ghost" action={clearEmailSettingsAction} confirm="Remove the saved email account? Emails stop unless the server's environment file has one.">
+                  Remove saved account
+                </ActionButton>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted">Only a super admin can change email sending.</p>
+        )}
+      </section>
 
       <section className="card mt-6 p-5">
         <h2 className="font-display text-lg font-semibold">Notification templates</h2>

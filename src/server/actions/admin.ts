@@ -15,7 +15,8 @@ import { setReviewHidden } from "@/server/services/reviews";
 import { setVendorStatus, slugify } from "@/server/services/vendors";
 import { isSuperAdmin } from "@/server/super-admin";
 import { inviteAdmin, resendAdminInvite, revokeAdminInvite } from "@/server/services/admin-invites";
-import { emailConfigured } from "@/server/notifications/providers";
+import { emailConfigured, emailHtml, smtpConfig, smtpTransport } from "@/server/notifications/providers";
+import { seal } from "@/server/secret-box";
 import { FOOD_ICONS } from "@/components/ui/icons";
 import { bool, money, num, run, str, type ActionResult } from "./result";
 
@@ -285,6 +286,94 @@ export async function setUserBannedAction(userId: string, banned: boolean) {
   }, banned ? "Account blocked." : "Account unblocked.");
 }
 
+// ── Email sending (SMTP), super admin only ──
+function smtpError(err: unknown, host: string, port: number) {
+  const e = err as { code?: string; responseCode?: number; message?: string };
+  if (e.code === "EAUTH" || e.responseCode === 535 || e.responseCode === 534) {
+    return "The mail server refused the username or password. For Gmail, use a 16-letter App password (Google account → Security → App passwords), not your normal password.";
+  }
+  if (e.code === "ETIMEDOUT" || e.code === "ECONNECTION" || e.code === "ESOCKET" || e.code === "ECONNREFUSED" || e.code === "EDNS") {
+    return `Couldn't connect to ${host}:${port}. Check the host, and use port 465 (SSL) or 587 (STARTTLS).`;
+  }
+  return `The mail server said: ${(e.message ?? String(err)).slice(0, 200)}`;
+}
+
+async function superAdmin() {
+  const me = await admin();
+  if (!isSuperAdmin(me)) throw new AppError("Only a super admin can change email sending.", 403);
+  return me;
+}
+
+export async function saveEmailSettingsAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return run(async () => {
+    await superAdmin();
+    const input = z
+      .object({
+        host: z.string().trim().min(3, "Enter the SMTP server, e.g. smtp.gmail.com.").max(200).regex(/^[a-z0-9.-]+$/i, "Enter only the server name, e.g. smtp.gmail.com."),
+        port: z.number({ error: "Enter the port (465 or 587)." }).int().min(1).max(65535),
+        user: z.string().trim().min(3, "Enter the username (usually the full email address).").max(200),
+        pass: z.string().max(200),
+        fromName: z.string().trim().max(60).regex(/^[^<>"\r\n]*$/, "Don't use < > or quotes in the sender name."),
+        fromEmail: z.union([z.literal(""), z.email("Enter a valid sender email.")]),
+      })
+      .parse({
+        host: str(form, "host"),
+        port: num(form, "port"),
+        user: str(form, "user"),
+        pass: String(form.get("pass") ?? "").replace(/\s+/g, ""),
+        fromName: str(form, "fromName"),
+        fromEmail: str(form, "fromEmail").toLowerCase(),
+      });
+    const saved = await db.settings.findUnique({ where: { id: "global" }, select: { smtpPassEnc: true, smtpUser: true } });
+    const current = input.pass ? null : await smtpConfig();
+    const pass = input.pass || (current?.source === "admin" && saved?.smtpUser === input.user ? current.pass : "");
+    if (!pass) throw new AppError("Enter the password (for Gmail, the App password).");
+
+    const transport = smtpTransport({ host: input.host, port: input.port, user: input.user, pass });
+    try {
+      await transport.verify();
+    } catch (err) {
+      throw new AppError(smtpError(err, input.host, input.port));
+    } finally {
+      transport.close();
+    }
+    const data = {
+      smtpHost: input.host.toLowerCase(),
+      smtpPort: input.port,
+      smtpUser: input.user,
+      smtpPassEnc: seal(pass),
+      emailFrom: `${input.fromName || "Foodli"} <${input.fromEmail || input.user}>`,
+    };
+    await db.settings.upsert({ where: { id: "global" }, create: { id: "global", ...data }, update: data });
+  }, "Connected and saved. Emails now go out from this account.");
+}
+
+export async function testEmailAction(_: unknown, form: FormData): Promise<ActionResult> {
+  return run(async () => {
+    const me = await superAdmin();
+    const to = z.email("Enter the address to send the test to.").parse(str(form, "to").toLowerCase());
+    const c = await smtpConfig();
+    if (!c) throw new AppError("Save the email settings first.");
+    const transport = smtpTransport(c);
+    const text = `Hi,\n\nThis is a test email from Foodli, sent by ${me.name} from Admin → Settings.\nIf you can read this, email sending works.`;
+    try {
+      await transport.sendMail({ from: c.from, to, subject: "Foodli test email", text, html: emailHtml(text) });
+    } catch (err) {
+      throw new AppError(smtpError(err, c.host, c.port));
+    } finally {
+      transport.close();
+    }
+  }, "Test email sent. Check the inbox (and the spam folder).");
+}
+
+export async function clearEmailSettingsAction() {
+  return run(async () => {
+    await superAdmin();
+    const data = { smtpHost: null, smtpPort: null, smtpUser: null, smtpPassEnc: null, emailFrom: null };
+    await db.settings.upsert({ where: { id: "global" }, create: { id: "global", ...data }, update: data });
+  }, "Email settings removed.");
+}
+
 // ── Admin invitations (super admin only) ──
 export type InviteResult = ActionResult<{ url: string; email: string; emailed: boolean }>;
 
@@ -292,7 +381,7 @@ export async function inviteAdminAction(_: unknown, form: FormData): Promise<Inv
   return run(async () => {
     const me = await admin();
     const r = await inviteAdmin(me, str(form, "email"));
-    return { ...r, emailed: emailConfigured() };
+    return { ...r, emailed: await emailConfigured() };
   }, "Invite sent.");
 }
 
@@ -300,7 +389,7 @@ export async function resendAdminInviteAction(inviteId: string): Promise<InviteR
   return run(async () => {
     const me = await admin();
     const r = await resendAdminInvite(me, inviteId);
-    return { ...r, emailed: emailConfigured() };
+    return { ...r, emailed: await emailConfigured() };
   }, "New link sent. The old link no longer works.");
 }
 

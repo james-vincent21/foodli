@@ -470,6 +470,12 @@ model Settings {
   parceloParcelType     String           @default("SMALL") // DOCUMENT, SMALL, MEDIUM, FRAGILE
   parceloWeightGrams    Int              @default(1000)
   parceloCollectCod     Boolean          @default(true) // rider collects cash for COD orders (GBP only)
+  // Email sending set from the admin panel (overrides SMTP_* in .env). The password is encrypted.
+  smtpHost              String?
+  smtpPort              Int?
+  smtpUser              String?
+  smtpPassEnc           String?
+  emailFrom             String?
   updatedAt             DateTime         @updatedAt
 }
 
