@@ -1,4 +1,5 @@
 import { ReceiptText } from "lucide-react";
+import { DeliveryChat } from "@/components/delivery/delivery-chat";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeliveryPill, RiderLine } from "@/components/delivery/delivery-bits";
@@ -85,6 +86,9 @@ export default async function VendorOrdersPage({ searchParams }: PageProps<"/ven
               </dl>
               {p.rejectReason && <p className="mt-2 text-sm text-muted">Reason: {p.rejectReason}</p>}
               {p.deliveries[0] && !past && <VendorCourier d={p.deliveries[0]} />}
+              {p.deliveries[0]?.trackingCode && !past && ["ASSIGNED", "PICKED_UP", "IN_TRANSIT"].includes(p.deliveries[0].status) && (
+                <DeliveryChat deliveryId={p.deliveries[0].id} side="sender" />
+              )}
               <div className="mt-4 flex flex-wrap gap-2">
                 {allowedNext(p.status, "VENDOR").map((s) =>
                   s === "REJECTED" ? (

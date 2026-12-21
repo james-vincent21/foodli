@@ -1,4 +1,5 @@
 import { CustomerDelivery } from "@/components/delivery/delivery-bits";
+import { DeliveryChat } from "@/components/delivery/delivery-chat";
 import { PartyPopper } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -105,6 +106,9 @@ async function Order({ params, searchParams }: { params: Promise<{ code: string 
                 <p className="mt-2 text-xs text-muted">Kitchen aims to have it ready by {formatDateTime(part.readyBy)}.</p>
               )}
               {part.deliveries[0] && <CustomerDelivery d={part.deliveries[0]} />}
+              {part.deliveries[0]?.trackingCode && ["ASSIGNED", "PICKED_UP", "IN_TRANSIT"].includes(part.deliveries[0].status) && (
+                <DeliveryChat deliveryId={part.deliveries[0].id} side="customer" />
+              )}
               {!part.deliveries[0] && part.deliveryUser && part.status === "OUT_FOR_DELIVERY" && (
                 <p className="mt-2 text-sm">Your rider: <span className="font-semibold">{part.deliveryUser.name}</span>{part.deliveryUser.phoneNumber ? ` · ${part.deliveryUser.phoneNumber}` : ""}</p>
               )}

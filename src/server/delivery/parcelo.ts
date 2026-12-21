@@ -44,6 +44,16 @@ export type ParceloEvent = {
   data: { previousStatus: ParceloStatus | null; parcel: ParceloParcel };
 };
 
+export type ParceloMessage = {
+  id: string;
+  trackingCode: string;
+  externalRef: string | null;
+  from: "customer" | "sender" | "rider" | "staff";
+  name: string;
+  body: string;
+  at: string;
+};
+
 export type NewParcel = {
   externalRef: string;
   pickup: Stop;
@@ -118,6 +128,12 @@ export const parcelo = {
   get: (r: string) => call<ParceloParcel>("GET", `/parcels/${ref(r)}`),
   list: (status?: ParceloStatus, limit = 50) => call<ParceloParcel[]>("GET", `/parcels?limit=${limit}${status ? `&status=${status}` : ""}`),
   cancel: (r: string, reason?: string) => call<ParceloParcel>("POST", `/parcels/${ref(r)}/cancel`, { reason }),
+  messages: async (r: string, after?: string) => {
+    const query = after ? `?after=${encodeURIComponent(after)}` : "";
+    return call<ParceloMessage[]>("GET", `/parcels/${ref(r)}/messages${query}`);
+  },
+  sendMessage: (r: string, body: string, from: "customer" | "sender", name: string) =>
+    call<ParceloMessage>("POST", `/parcels/${ref(r)}/messages`, { body, from, name }),
   /** Sandbox only: moves a test parcel on, as a rider would. */
   simulate: (r: string, status?: ParceloStatus) => call<ParceloParcel>("POST", `/parcels/${ref(r)}/simulate`, status ? { status } : {}),
 };

@@ -19,7 +19,7 @@ import { createReview, latestReviews, listVendorReviews, ratingBreakdown } from 
 import { handleStripeWebhook } from "@/server/services/stripe-webhook";
 import { handleParceloWebhook } from "@/server/services/delivery";
 import { DEFAULT_CURRENCY } from "@/lib/money";
-import { verifyParceloSignature } from "@/server/delivery/parcelo";
+import { parcelo, ParceloError, verifyParceloSignature } from "@/server/delivery/parcelo";
 import { vendorDeliverySelect } from "@/server/delivery/selects";
 import { inbox, live } from "@/server/realtime";
 import {
@@ -216,6 +216,45 @@ app.get("/orders/:code", async (c) => {
       canCancel: allowedNext(p.status, "CUSTOMER").includes("CANCELLED"),
     })),
   });
+});
+
+// Parcel chat is proxied server-side so neither Parcelo API credentials nor other customers' refs
+// reach the browser. Customers can speak as customer; the kitchen account speaks as sender.
+async function chatDelivery(c: Context<Env>, id: string) {
+  const user = need(c);
+  const delivery = await db.delivery.findUnique({
+    where: { id },
+    include: { vendorOrder: { include: { order: { select: { userId: true } }, vendor: { select: { userId: true, kitchenName: true } } } } },
+  });
+  if (!delivery || !delivery.trackingCode) throw new AppError("Delivery chat is unavailable.", 404);
+  const side = user.role === "CUSTOMER" && delivery.vendorOrder.order.userId === user.id
+    ? "customer"
+    : user.role === "VENDOR" && delivery.vendorOrder.vendor.userId === user.id
+      ? "sender"
+      : null;
+  if (!side) throw new AppError("You don't have access to this chat.", 403);
+  return { delivery, side, name: side === "sender" ? delivery.vendorOrder.vendor.kitchenName : user.name };
+}
+
+app.get("/deliveries/:id/messages", async (c) => {
+  const { delivery } = await chatDelivery(c, c.req.param("id"));
+  try {
+    return c.json(await parcelo.messages(delivery.trackingCode!));
+  } catch (err) {
+    if (err instanceof ParceloError) throw new AppError(err.message, err.status >= 400 && err.status < 500 ? err.status : 502);
+    throw err;
+  }
+});
+
+app.post("/deliveries/:id/messages", async (c) => {
+  const { delivery, side, name } = await chatDelivery(c, c.req.param("id"));
+  const body = z.object({ body: z.string().trim().min(1).max(1000) }).parse(await c.req.json());
+  try {
+    return c.json(await parcelo.sendMessage(delivery.trackingCode!, body.body, side, name), 201);
+  } catch (err) {
+    if (err instanceof ParceloError) throw new AppError(err.message, err.status >= 400 && err.status < 500 ? err.status : 502);
+    throw err;
+  }
 });
 
 app.post("/orders/parts/:id/cancel", async (c) => {
