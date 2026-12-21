@@ -1,0 +1,184 @@
+/*
+ * One 9s loop, four phases:
+ *   0–35%  cooking (steam, lid rattles, flames)
+ *  35–50%  food packed and ready
+ *  50–84%  scooter rides to the house
+ *  84–100% delivered
+ * Elements default to their "cooking" state, so reduced-motion users see a still scene.
+ */
+
+.hs-scene * {
+  transform-box: fill-box;
+}
+
+/* Status label */
+.hs-status {
+  opacity: 0;
+}
+.hs-status-cooking {
+  opacity: 1;
+  animation: hs-statusCooking 9s infinite;
+}
+.hs-status-ready {
+  animation: hs-statusReady 9s infinite;
+}
+.hs-status-riding {
+  animation: hs-statusRiding 9s infinite;
+}
+.hs-status-delivered {
+  animation: hs-statusDelivered 9s infinite;
+}
+@keyframes hs-statusCooking {
+  0%, 33% { opacity: 1; }
+  35%, 100% { opacity: 0; }
+}
+@keyframes hs-statusReady {
+  0%, 34% { opacity: 0; }
+  36%, 48% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@keyframes hs-statusRiding {
+  0%, 49% { opacity: 0; }
+  51%, 82% { opacity: 1; }
+  84%, 100% { opacity: 0; }
+}
+@keyframes hs-statusDelivered {
+  0%, 83% { opacity: 0; }
+  85%, 97% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.hs-pulse {
+  transform-origin: center;
+  animation: hs-pulse 1.2s ease-in-out infinite;
+}
+@keyframes hs-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.6); opacity: 0.4; }
+}
+
+/* Cooking */
+.hs-cooking-phase {
+  animation: hs-cookingPhase 9s infinite;
+}
+@keyframes hs-cookingPhase {
+  0%, 32% { opacity: 1; }
+  36%, 100% { opacity: 0; }
+}
+
+.hs-steam {
+  animation: hs-steam 1.8s ease-in infinite;
+}
+.hs-steam:nth-child(2) { animation-delay: 0.5s; }
+.hs-steam:nth-child(3) { animation-delay: 1s; }
+@keyframes hs-steam {
+  0% { transform: translateY(8px); opacity: 0; }
+  30% { opacity: 0.9; }
+  100% { transform: translateY(-22px); opacity: 0; }
+}
+
+.hs-lid {
+  transform-origin: bottom center;
+  animation: hs-lid 9s infinite;
+}
+@keyframes hs-lid {
+  0%, 4%, 8%, 12%, 16%, 20%, 24%, 28%, 32% { transform: translateY(0) rotate(0); }
+  2%, 10%, 18%, 26% { transform: translateY(-3px) rotate(-3deg); }
+  6%, 14%, 22%, 30% { transform: translateY(-3px) rotate(3deg); }
+  34%, 100% { transform: none; }
+}
+
+.hs-flame {
+  transform-origin: bottom center;
+  animation: hs-flame 0.45s ease-in-out infinite alternate;
+}
+.hs-flame:nth-child(2) { animation-delay: 0.15s; }
+.hs-flame:nth-child(3) { animation-delay: 0.3s; }
+@keyframes hs-flame {
+  from { transform: scaleY(0.75); }
+  to { transform: scaleY(1.15); }
+}
+
+/* Ready bag pops above the pot, then is picked up */
+.hs-ready-bag {
+  opacity: 0;
+  transform-origin: center;
+  animation: hs-readyBag 9s infinite;
+}
+@keyframes hs-readyBag {
+  0%, 34% { opacity: 0; transform: scale(0.5) translateY(10px); }
+  39% { opacity: 1; transform: scale(1.08); }
+  42%, 47% { opacity: 1; transform: scale(1); }
+  51%, 100% { opacity: 0; transform: scale(0.6) translateY(40px); }
+}
+
+/* Scooter */
+.hs-scooter {
+  animation: hs-scooter 9s infinite;
+}
+@keyframes hs-scooter {
+  0% { transform: translateX(0); opacity: 0; }
+  4%, 50% { transform: translateX(0); opacity: 1; animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1); }
+  84% { transform: translateX(236px); opacity: 1; }
+  95% { transform: translateX(236px); opacity: 1; }
+  100% { transform: translateX(236px); opacity: 0; }
+}
+
+.hs-ride {
+  animation: hs-ride 0.35s ease-in-out infinite alternate;
+}
+@keyframes hs-ride {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.5px); }
+}
+
+.hs-cargo {
+  opacity: 0;
+  animation: hs-cargo 9s infinite;
+}
+@keyframes hs-cargo {
+  0%, 49% { opacity: 0; }
+  51%, 86% { opacity: 1; }
+  89%, 100% { opacity: 0; }
+}
+
+.hs-speed {
+  opacity: 0;
+  animation: hs-speed 9s infinite;
+}
+@keyframes hs-speed {
+  0%, 52% { opacity: 0; }
+  56%, 78% { opacity: 1; }
+  83%, 100% { opacity: 0; }
+}
+
+/* House */
+.hs-window-light {
+  opacity: 0;
+  animation: hs-windowLight 9s infinite;
+}
+@keyframes hs-windowLight {
+  0%, 84% { opacity: 0; }
+  87%, 97% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.hs-delivered {
+  opacity: 0;
+  transform-origin: center;
+  animation: hs-delivered 9s infinite;
+}
+@keyframes hs-delivered {
+  0%, 84% { opacity: 0; transform: translateY(10px) scale(0.7); }
+  88% { opacity: 1; transform: translateY(0) scale(1.06); }
+  90%, 96% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hs-scene *,
+  .hs-scene {
+    animation: none !important;
+  }
+  .hs-scooter { opacity: 1; }
+}

@@ -1,0 +1,25 @@
+# HTTPS with automatic certificates. The site lives at www.{$DOMAIN}; the bare domain redirects there
+# (it must match the Google OAuth redirect URI). Behind Cloudflare, set SSL/TLS to "Full (strict)".
+{$DOMAIN} {
+	redir https://www.{$DOMAIN}{uri} permanent
+}
+
+www.{$DOMAIN} {
+	encode zstd gzip
+
+	# Long cache for Next's hashed build files.
+	header /_next/static/* Cache-Control "public, max-age=31536000, immutable"
+
+	# Live updates and the notification bell: the socket.io server runs in the worker.
+	handle /socket.io/* {
+		reverse_proxy worker:3030
+	}
+
+	reverse_proxy web:3000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+
+	request_body {
+		max_size 32MB
+	}
+}

@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  experimental: {
+    // Photo and ID uploads go through server actions; each file is still checked for size on upload.
+    serverActions: { bodySizeLimit: "30mb" },
+    proxyClientMaxBodySize: "30mb",
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

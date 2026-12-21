@@ -1,0 +1,577 @@
+// Foodli database schema.
+// Money is stored as integers in the smallest currency unit (pence for GBP): £12.50 = 1250.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Auth (Better Auth) ─────────────────────────────
+
+enum Role {
+  CUSTOMER
+  VENDOR
+  DELIVERY
+  ADMIN
+}
+
+model User {
+  id                  String    @id
+  name                String
+  email               String    @unique
+  emailVerified       Boolean   @default(false)
+  image               String?
+  phoneNumber         String?   @unique
+  phoneNumberVerified Boolean?
+  role                Role      @default(CUSTOMER)
+  banned              Boolean   @default(false)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  sessions            Session[]
+  accounts            Account[]
+
+  addresses       Address[]
+  vendor          Vendor?
+  orders          Order[]
+  reviews         Review[]
+  deliveries      VendorOrder[]      @relation("DeliveryAssignee")
+  statusEvents    OrderStatusEvent[]
+  payoutsRecorded Payout[]
+  inbox           UserNotification[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ───────────────────────────── Places & delivery ─────────────────────────────
+
+model City {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  zones     Zone[]
+  vendors   Vendor[]
+  createdAt DateTime @default(now())
+}
+
+model Zone {
+  id          String       @id @default(cuid())
+  cityId      String
+  city        City         @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name        String
+  deliveryFee Int // minor units
+  active      Boolean      @default(true)
+  addresses   Address[]
+  vendorZones VendorZone[]
+  orders      Order[]
+  createdAt   DateTime     @default(now())
+
+  @@unique([cityId, name])
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String // Home, Office…
+  recipient String
+  phone     String
+  line1     String
+  postcode  String? // postcode or area, for couriers
+  notes     String?
+  zoneId    String
+  zone      Zone     @relation(fields: [zoneId], references: [id])
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// ───────────────────────────── Vendors & menus ─────────────────────────────
+
+model Cuisine {
+  id        String          @id @default(cuid())
+  name      String          @unique
+  slug      String          @unique
+  icon      String          @default("utensils")
+  sortOrder Int             @default(0)
+  vendors   VendorCuisine[]
+}
+
+enum VendorStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model Vendor {
+  id            String       @id @default(cuid())
+  userId        String       @unique
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug          String       @unique
+  kitchenName   String
+  cookName      String
+  phone         String
+  email         String?
+  bio           String       @default("") // short tagline
+  story         String       @default("") // the kitchen story
+  address       String
+  postcode      String? // postcode, for courier pickups (e.g. "E1 1BB")
+  cityId        String
+  city          City         @relation(fields: [cityId], references: [id])
+  coverImage    String?
+  photos        String[]     @default([])
+  idDocumentKey String? // private storage key of the ID/licence upload
+  status        VendorStatus @default(PENDING)
+  statusNote    String?
+  isOpen        Boolean      @default(true) // accepting orders right now
+  minNoticeMins Int          @default(45)
+  ratingAvg     Float        @default(0)
+  ratingCount   Int          @default(0)
+  approvedAt    DateTime?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  cuisines     VendorCuisine[]
+  zones        VendorZone[]
+  categories   MenuCategory[]
+  items        MenuItem[]
+  vendorOrders VendorOrder[]
+  reviews      Review[]
+  payouts      Payout[]
+  promotions   PromotionBooking[]
+
+  @@index([status, cityId])
+}
+
+model VendorCuisine {
+  vendorId  String
+  cuisineId String
+  vendor    Vendor  @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  cuisine   Cuisine @relation(fields: [cuisineId], references: [id], onDelete: Cascade)
+
+  @@id([vendorId, cuisineId])
+}
+
+model VendorZone {
+  vendorId String
+  zoneId   String
+  vendor   Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  zone     Zone   @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+
+  @@id([vendorId, zoneId])
+}
+
+model MenuCategory {
+  id        String     @id @default(cuid())
+  vendorId  String
+  vendor    Vendor     @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  name      String
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+
+  @@unique([vendorId, name])
+}
+
+model MenuItem {
+  id          String        @id @default(cuid())
+  vendorId    String
+  vendor      Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  categoryId  String?
+  category    MenuCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  name        String
+  description String        @default("")
+  price       Int // minor units
+  image       String?
+  isAvailable Boolean       @default(true)
+  dailyLimit  Int? // portions per day; null = unlimited
+  archived    Boolean       @default(false)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  orderItems  OrderItem[]
+
+  @@index([vendorId])
+}
+
+// ───────────────────────────── Orders ─────────────────────────────
+
+enum PaymentMethod {
+  COD
+  STRIPE
+}
+
+enum PaymentStatus {
+  UNPAID // COD before delivery, or Stripe before checkout completes
+  PAID
+  PARTIALLY_REFUNDED
+  REFUNDED
+  FAILED
+}
+
+/// One checkout. Split into one VendorOrder ("part") per vendor.
+model Order {
+  id                    String        @id @default(cuid())
+  code                  String        @unique // short public reference, e.g. HP-7K3Q9X
+  customerId            String
+  customer              User          @relation(fields: [customerId], references: [id])
+  zoneId                String
+  zone                  Zone          @relation(fields: [zoneId], references: [id])
+  // Address snapshot, so later edits to the address book never change past orders.
+  recipient             String
+  phone                 String
+  addressLine           String
+  addressNotes          String?
+  addressPostcode       String?
+  zoneName              String
+  cityName              String
+  scheduledFor          DateTime? // null = as soon as possible
+  itemsTotal            Int
+  deliveryFee           Int
+  total                 Int
+  currency              String        @default("GBP")
+  paymentMethod         PaymentMethod
+  paymentStatus         PaymentStatus @default(UNPAID)
+  stripeSessionId       String?       @unique
+  stripePaymentIntentId String?
+  placedAt              DateTime? // null until Stripe confirms payment (COD: set at checkout)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  parts                 VendorOrder[]
+
+  @@index([customerId, createdAt])
+}
+
+enum VendorOrderStatus {
+  AWAITING_PAYMENT
+  PENDING // waiting for the vendor to accept
+  ACCEPTED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  REJECTED
+  CANCELLED
+}
+
+enum RefundStatus {
+  NONE
+  PENDING
+  REFUNDED
+}
+
+/// One vendor's part of an order.
+model VendorOrder {
+  id               String             @id @default(cuid())
+  orderId          String
+  order            Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  vendorId         String
+  vendor           Vendor             @relation(fields: [vendorId], references: [id])
+  status           VendorOrderStatus  @default(PENDING)
+  subtotal         Int
+  commissionRate   Float // percent, copied from settings at checkout
+  commissionAmount Int
+  platformCharge   Int
+  vendorEarning    Int // subtotal - commission - platform charge
+  readyBy          DateTime? // when the food must be ready (now + notice, or the scheduled time)
+  deliveryNotes    String?
+  rejectReason     String?
+  cashCollected    Boolean            @default(false)
+  refundStatus     RefundStatus       @default(NONE)
+  refundAmount     Int                @default(0)
+  stripeRefundId   String?
+  deliveryUserId   String?
+  deliveryUser     User?              @relation("DeliveryAssignee", fields: [deliveryUserId], references: [id])
+  deliveredAt      DateTime?
+  settledAt        DateTime? // counted in the vendor balance
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  items            OrderItem[]
+  events           OrderStatusEvent[]
+  review           Review?
+  deliveries       Delivery[]
+
+  @@index([vendorId, status])
+  @@index([status])
+}
+
+model OrderItem {
+  id            String      @id @default(cuid())
+  vendorOrderId String
+  vendorOrder   VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  menuItemId    String?
+  menuItem      MenuItem?   @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  name          String
+  unitPrice     Int
+  quantity      Int
+  // The day this portion counts against the item's daily limit (local date at midnight UTC).
+  portionDate   DateTime    @db.Date
+
+  @@index([menuItemId, portionDate])
+}
+
+model OrderStatusEvent {
+  id            String            @id @default(cuid())
+  vendorOrderId String
+  vendorOrder   VendorOrder       @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  status        VendorOrderStatus
+  note          String?
+  actorId       String?
+  actor         User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt     DateTime          @default(now())
+
+  @@index([vendorOrderId])
+}
+
+// ───────────────────────────── Reviews ─────────────────────────────
+
+model Review {
+  id            String      @id @default(cuid())
+  vendorOrderId String      @unique
+  vendorOrder   VendorOrder @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  vendorId      String
+  vendor        Vendor      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  customerId    String
+  customer      User        @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  rating        Int // 1-5
+  comment       String      @default("")
+  hidden        Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  editedAt      DateTime?
+
+  @@index([vendorId, hidden])
+  @@index([hidden, createdAt])
+}
+
+// ───────────────────────────── Payouts ─────────────────────────────
+
+model Payout {
+  id           String   @id @default(cuid())
+  vendorId     String
+  vendor       Vendor   @relation(fields: [vendorId], references: [id])
+  amount       Int
+  method       String // bank transfer, cash…
+  reference    String?
+  note         String?
+  paidAt       DateTime @default(now())
+  recordedById String?
+  recordedBy   User?    @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+
+  @@index([vendorId])
+}
+
+// ───────────────────────────── Promotions ─────────────────────────────
+
+model PromotionSlot {
+  id           String             @id @default(cuid())
+  name         String // e.g. "Homepage featured #1"
+  placement    String             @default("HOME_FEATURED")
+  description  String             @default("")
+  durationDays Int // length of one booking period
+  price        Int // per period, minor units
+  active       Boolean            @default(true)
+  sortOrder    Int                @default(0)
+  bookings     PromotionBooking[]
+  createdAt    DateTime           @default(now())
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  ACTIVE // paid; live between startDate and endDate
+  DISABLED
+  CANCELLED // payment abandoned or failed
+}
+
+model PromotionBooking {
+  id              String        @id @default(cuid())
+  slotId          String
+  slot            PromotionSlot @relation(fields: [slotId], references: [id])
+  vendorId        String
+  vendor          Vendor        @relation(fields: [vendorId], references: [id])
+  startDate       DateTime      @db.Date
+  endDate         DateTime      @db.Date // inclusive
+  amount          Int
+  status          BookingStatus @default(PENDING_PAYMENT)
+  holdExpiresAt   DateTime? // a pending booking holds the dates until then
+  stripeSessionId String?       @unique
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+
+  @@index([slotId, startDate, endDate])
+}
+
+// ───────────────────────────── Settings & notifications ─────────────────────────────
+
+/// Single row (id = "global").
+model Settings {
+  id                    String           @id @default("global")
+  commissionRate        Float            @default(15) // percent of each vendor part
+  platformCharge        Int              @default(0) // fixed charge per vendor part, minor units
+  currency              String           @default("GBP")
+  contactEmail          String           @default("support@foodli.uk")
+  contactPhone          String           @default("+44 20 7946 0000")
+  notificationTemplates Json             @default("{}")
+  // Delivery: our own riders (the Delivery role) or Parcelo's riders through its partner API.
+  deliveryProvider      DeliveryProvider @default(OWN)
+  parceloBookOn         String           @default("READY") // ACCEPTED, PREPARING, READY or MANUAL
+  parceloParcelType     String           @default("SMALL") // DOCUMENT, SMALL, MEDIUM, FRAGILE
+  parceloWeightGrams    Int              @default(1000)
+  parceloCollectCod     Boolean          @default(true) // rider collects cash for COD orders (GBP only)
+  updatedAt             DateTime         @updatedAt
+}
+
+enum NotificationChannel {
+  SMS
+  EMAIL
+}
+
+/// Every SMS and email, written first and sent by the background worker.
+model Notification {
+  id        String              @id @default(cuid())
+  channel   NotificationChannel
+  to        String
+  subject   String?
+  body      String
+  status    String              @default("QUEUED") // QUEUED, SENT, FAILED
+  error     String?
+  attempts  Int                 @default(0)
+  createdAt DateTime            @default(now())
+  sentAt    DateTime?
+
+  @@index([status, createdAt])
+}
+
+// ───────────────────────────── Courier deliveries (Parcelo) ─────────────────────────────
+
+enum DeliveryProvider {
+  OWN
+  PARCELO
+}
+
+enum DeliveryStatus {
+  BOOKING // asked Parcelo, no answer yet (retried by the worker)
+  PENDING // booked, Parcelo is finding a rider
+  ASSIGNED
+  PICKED_UP
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+  FAILED // Parcelo refused the booking; see error
+}
+
+/// One courier booking for a vendor part. A cancelled or failed one can be followed by a new attempt.
+model Delivery {
+  id            String           @id @default(cuid())
+  vendorOrderId String
+  vendorOrder   VendorOrder      @relation(fields: [vendorOrderId], references: [id], onDelete: Cascade)
+  provider      DeliveryProvider @default(PARCELO)
+  attempt       Int              @default(1)
+  externalRef   String           @unique // our reference at Parcelo, e.g. HP-7K3Q9X-nanis-kitchen-1
+  test          Boolean          @default(false) // booked with sandbox credentials
+  status        DeliveryStatus   @default(BOOKING)
+  trackingCode  String?          @unique
+  trackingUrl   String?
+  deliveryOtp   String? // the code the customer gives the rider
+  riderName     String?
+  riderPhone    String?
+  distanceKm    Float?
+  chargePence   Int?
+  codPence      Int              @default(0)
+  error         String?
+  cancelReason  String?
+  bookedAt      DateTime?
+  assignedAt    DateTime?
+  pickedUpAt    DateTime?
+  deliveredAt   DateTime?
+  cancelledAt   DateTime?
+  lastSyncedAt  DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  events        DeliveryEvent[]
+
+  @@index([vendorOrderId])
+  @@index([status, lastSyncedAt])
+}
+
+/// What happened to a delivery: webhooks (id = Parcelo's event id, so duplicates are skipped), polls and staff actions.
+model DeliveryEvent {
+  id         String         @id
+  deliveryId String
+  delivery   Delivery       @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  source     String // WEBHOOK, POLL, BOOKING, STAFF
+  status     DeliveryStatus
+  note       String?
+  createdAt  DateTime       @default(now())
+
+  @@index([deliveryId, createdAt])
+}
+
+// ───────────────────────────── In-app notifications ─────────────────────────────
+
+/// What the bell in the header shows. Delivered live over socket.io; SMS and email are separate (Notification).
+model UserNotification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String // order, delivery, kitchen, review, payout, system
+  title     String
+  body      String    @default("")
+  url       String? // where a click takes you
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
+}

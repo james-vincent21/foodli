@@ -1,0 +1,85 @@
+# Production (reads ./.env; see .env.example and README.md):
+#   docker compose --profile caddy up -d --build   a server of its own: Caddy takes ports 80/443 and gets the certificate
+#   docker compose up -d --build                   a server that already runs nginx: put deploy/nginx-foodli.conf in front
+name: foodli
+
+x-app: &app
+  build: .
+  image: foodli-web
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://foodli:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/foodli?schema=public
+    REDIS_URL: redis://redis:6379
+  restart: unless-stopped
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: foodli
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: foodli
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foodli -d foodli"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    restart: unless-stopped
+
+  # Applies database migrations, then exits. web and worker wait for it.
+  migrate:
+    <<: *app
+    command: ["npx", "prisma", "migrate", "deploy"]
+    restart: "no"
+
+  web:
+    <<: *app
+    volumes: [uploads:/app/storage]
+    # For a reverse proxy on the host (nginx). Only this machine can reach it.
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:3000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/v1/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *app
+    command: ["npm", "run", "worker"]
+    # Also serves live updates (socket.io) on 3030; Caddy or nginx sends /socket.io/* there.
+    expose: ["3030"]
+    ports: ["127.0.0.1:${REALTIME_HOST_PORT:-3130}:3030"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  caddy:
+    profiles: [caddy]
+    image: caddy:2-alpine
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web, worker]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+  caddy_data:
+  caddy_config:

@@ -1,26 +1,146 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-poppins);
+
+  /* Brand: the logo's colours. Red #EB1531 leads; orange #FE7D02 and yellow #FECA04 are accents, on white. */
+  --color-brand: #eb1531;
+  --color-brand-dark: #c80f28;
+  --color-brand-deep: #8e0d22;
+  --color-brand-soft: #fff1f2;
+  --color-brand-tint: #ffe1e4;
+  --color-secondary: #181211;
+  --color-accent: #fe7d02; /* logo orange */
+  --color-accent-soft: #fff1e3;
+  --color-sun: #feca04; /* logo yellow */
+  --color-sun-soft: #fff8db;
+
+  --color-danger: #c8102e; /* errors, rejected, sold out */
+  --color-danger-soft: #fde8ea;
+  --color-peach: #ffc48a; /* decoration: blobs, badges, highlights (a light logo orange) */
+  --color-peach-soft: #ffe7cf;
+  --color-cream: #fff6e5; /* soft section and card backgrounds (warm, between the logo's orange and yellow) */
+  --color-cream-soft: #fffbf2;
+  --color-lime: #d1fae5; /* success, open now, delivered: Tailwind's standard green */
+  --color-lime-deep: #047857; /* text on lime */
+
+  /* Tailwind's red scale, retuned to the logo red so every red-* utility matches. */
+  --color-red-50: #fff1f2;
+  --color-red-100: #ffe1e4;
+  --color-red-200: #ffc7ce;
+  --color-red-300: #ff9caa;
+  --color-red-400: #f6607a;
+  --color-red-500: #ee2f4d;
+  --color-red-600: #eb1531;
+  --color-red-700: #c80f28;
+  --color-red-800: #a50f25;
+  --color-red-900: #880f24;
+  --color-red-950: #4c040f;
+
+  --color-ink: #181211;
+  --color-muted: #6b5e5d;
+  --color-line: #f3e6e2;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--color-brand);
+  color: #fff;
+}
+
+/* The logo's flame: red into orange, for brand panels and accents. */
+@utility bg-flame {
+  background-color: #eb1531;
+  background-image: linear-gradient(135deg, #eb1531 0%, #f2391f 50%, #fe7d02 100%);
+}
+@utility text-flame {
+  background-image: linear-gradient(100deg, #eb1531 0%, #fe7d02 70%, #feca04 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@layer components {
+  .field {
+    @apply h-11 w-full rounded-xl border border-line bg-white px-3.5 text-sm outline-none transition placeholder:text-muted/60 focus:border-brand focus:ring-2 focus:ring-brand/20 disabled:bg-zinc-50;
+  }
+  textarea.field {
+    @apply h-auto py-2.5;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-white;
+  }
+}
+
+/*
+ * Tables on phones: each row becomes a small card. The first cell is the card's title, and every other
+ * cell shows its column name (data-label) beside the value. Wide screens keep the normal table.
+ */
+@media (width < 48rem) {
+  .rtable {
+    min-width: 0 !important;
+  }
+  .rtable thead {
+    display: none;
+  }
+  .rtable tbody,
+  .rtable tr,
+  .rtable td {
+    display: block;
+  }
+  .rtable tr {
+    padding: 0.875rem 1rem;
+  }
+  .rtable td {
+    padding: 0.2rem 0 !important;
+    text-align: left !important;
+    max-width: none !important;
+    white-space: normal !important;
+  }
+  .rtable td:first-child {
+    font-size: 0.95rem;
+  }
+  /* The label sits in a fixed left column; the cell's own content (one part or several) flows beside it. */
+  .rtable td[data-label] {
+    position: relative;
+    padding-left: 6.25rem !important;
+    min-height: 1.5rem;
+  }
+  .rtable td[data-label]::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 0.45rem;
+    width: 5.75rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+  .rtable td:empty {
+    display: none;
+  }
+}
+
+/* The bell swings when a notification arrives. */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(16deg); }
+  40% { transform: rotate(-14deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-6deg); }
 }
