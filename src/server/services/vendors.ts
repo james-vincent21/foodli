@@ -2,11 +2,13 @@ import "server-only";
 import { z } from "zod";
 import type { VendorStatus } from "@/generated/prisma/enums";
 import { normalizePhone } from "@/lib/auth/phone";
+import { normalizeUkPostcode } from "@/lib/postcode";
 import type { CurrentUser } from "@/server/auth";
 import { AppError } from "@/server/errors";
 import { db } from "@/server/db";
 import { env } from "@/server/env";
 import { notify } from "@/server/notifications";
+import { ukPostcodeExists } from "@/server/postcodes";
 import { inbox, live } from "@/server/realtime";
 
 export function slugify(s: string) {
@@ -46,11 +48,26 @@ export const profileSchema = z.object({
   bio: z.string().trim().max(160).default(""),
   story: z.string().trim().max(3000).default(""),
   address: z.string().trim().min(5, "Enter your kitchen's address.").max(200),
-  postcode: z.string().trim().max(80).optional().transform((v) => v || null),
+  // Parcelo finds the nearest rider from this point, so it must be the kitchen's real postcode.
+  postcode: z
+    .string()
+    .trim()
+    .transform((v, ctx) => {
+      const pc = normalizeUkPostcode(v);
+      if (!pc) ctx.addIssue({ code: "custom", message: "Enter your kitchen's UK postcode, e.g. E1 1BB." });
+      return pc ?? "";
+    }),
   cityId: z.string().min(1, "Choose your city."),
   cuisineIds: z.array(z.string()).min(1, "Choose at least one cuisine.").max(8),
   zoneIds: z.array(z.string()).min(1, "Choose at least one zone you deliver to."),
 });
+
+/** Riders are sent to this postcode: refuse one that doesn't exist. */
+async function checkPostcode(postcode: string) {
+  if ((await ukPostcodeExists(postcode)) === false) {
+    throw new AppError(`We couldn't find the postcode ${postcode}. Check it: riders are sent there to collect your food.`);
+  }
+}
 
 async function checkPlaces(cityId: string, zoneIds: string[], cuisineIds: string[]) {
   const zones = await db.zone.findMany({ where: { id: { in: zoneIds }, cityId } });
@@ -65,6 +82,7 @@ export async function applyAsVendor(user: CurrentUser, raw: unknown, idDocumentK
   const existing = await db.vendor.findUnique({ where: { userId: user.id } });
   if (existing && existing.status !== "REJECTED") throw new AppError("You have already applied.");
   await checkPlaces(input.cityId, input.zoneIds, input.cuisineIds);
+  await checkPostcode(input.postcode);
 
   const data = {
     kitchenName: input.kitchenName,
@@ -110,6 +128,7 @@ async function newApplication(kitchen: string, again: boolean) {
 export async function updateVendorProfile(vendorId: string, raw: unknown) {
   const input = profileSchema.parse(raw);
   await checkPlaces(input.cityId, input.zoneIds, input.cuisineIds);
+  await checkPostcode(input.postcode);
   const current = await db.vendor.findUniqueOrThrow({ where: { id: vendorId } });
   await db.$transaction([
     db.vendorCuisine.deleteMany({ where: { vendorId } }),

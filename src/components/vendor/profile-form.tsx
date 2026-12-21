@@ -87,8 +87,8 @@ export function VendorProfileForm({
         <Field label="Kitchen address" hint="Only our delivery team sees this.">
           <input name="address" required defaultValue={defaults.address} placeholder="House, road, area" className="field" />
         </Field>
-        <Field label="Postcode" hint="Where the rider collects your food.">
-          <input name="postcode" defaultValue={defaults.postcode} placeholder="e.g. E1 1BB" maxLength={80} className="field" autoComplete="postal-code" />
+        <Field label="Postcode" hint="Your kitchen's exact postcode: the nearest rider to it collects your food.">
+          <input name="postcode" required defaultValue={defaults.postcode} placeholder="e.g. E1 1BB" maxLength={10} className="field uppercase" autoComplete="postal-code" />
         </Field>
         <div className="sm:col-span-2">
           <p className="label">Zones you can serve</p>

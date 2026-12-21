@@ -7,6 +7,7 @@ import { parcelo, ParceloError, parceloConfigured, parceloTestMode, PARCEL_TYPES
 import { queueDeliveryJob, type DeliveryJob } from "@/server/delivery/queue";
 import { env } from "@/server/env";
 import { AppError } from "@/server/errors";
+import { normalizeUkPostcode } from "@/lib/postcode";
 import { notify } from "@/server/notifications";
 import { inbox, live } from "@/server/realtime";
 import { getSettings } from "@/server/settings";
@@ -179,7 +180,7 @@ export async function bookDelivery(deliveryId: string) {
       name: fit(vendor.kitchenName, 2, 80, "Foodli kitchen"),
       phone: cleanPhone(vendor.phone),
       address: fit(vendor.address, 5, 200, `${vendor.kitchenName}, ${vendor.city.name}`),
-      postcode: fit(vendor.postcode ?? "", 2, 80, vendor.city.name),
+      postcode: normalizeUkPostcode(vendor.postcode) ?? vendor.city.name, // checked below
     },
     drop: {
       name: fit(order.recipient, 2, 80, "Customer"),
@@ -195,6 +196,15 @@ export async function bookDelivery(deliveryId: string) {
       .slice(0, 500),
     codPence,
   };
+
+  // Parcelo looks for riders around the kitchen's postcode; with only a city name it would search
+  // around the middle of town, so don't book until the kitchen has its postcode.
+  if (!normalizeUkPostcode(vendor.postcode)) {
+    await setStatus(d.id, "FAILED", "BOOKING", null, {
+      error: `${vendor.kitchenName} has no valid postcode, so Parcelo can't find the nearest rider. Add it to the kitchen profile and book again.`,
+    });
+    return;
+  }
 
   const badPhone = !phoneOk(input.pickup.phone) ? "kitchen" : !phoneOk(input.drop.phone) ? "customer" : null;
   if (badPhone) {
