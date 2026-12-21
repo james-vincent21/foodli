@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth/server";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { loadUser } from "@/server/auth";
 import { db } from "@/server/db";
+import { env } from "@/server/env";
 
 const HOME: Record<string, string> = { ADMIN: "/admin", VENDOR: "/vendor", DELIVERY: "/delivery" };
 
@@ -14,7 +15,8 @@ const HOME: Record<string, string> = { ADMIN: "/admin", VENDOR: "/vendor", DELIV
 export async function GET(req: NextRequest) {
   const params = req.nextUrl.searchParams;
   const next = safeRedirectPath(params.get("next") ?? undefined, "");
-  const go = (path: string) => NextResponse.redirect(new URL(path, req.url));
+  // Built on APP_URL, not req.url: behind nginx the request URL is the app's own (http://localhost:3000).
+  const go = (path: string) => NextResponse.redirect(new URL(path, env.appUrl));
 
   const session = await auth.api.getSession({ headers: req.headers });
   const user = session ? await loadUser(session.user.id) : null;

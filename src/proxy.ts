@@ -7,7 +7,8 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function proxy(request: NextRequest) {
   if (!getSessionCookie(request)) {
-    const url = new URL("/login", request.url);
+    // The site's public address: behind nginx, request.url is the app's own (http://localhost:3000).
+    const url = new URL("/login", process.env.APP_URL || process.env.BETTER_AUTH_URL || request.url);
     url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
