@@ -490,7 +490,7 @@ export async function syncActiveDeliveries() {
   const stale = await db.delivery.findMany({
     where: {
       status: { in: MOVING },
-      OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lt: new Date(now - 4 * 60_000) } }],
+      OR: [{ lastSyncedAt: null }, { lastSyncedAt: { lt: new Date(now - 50_000) } }],
     },
     orderBy: { lastSyncedAt: { sort: "asc", nulls: "first" } },
     take: 50,

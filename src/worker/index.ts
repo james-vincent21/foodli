@@ -41,21 +41,33 @@ async function sweep() {
   } catch (e) {
     console.error("[worker] sweep failed", e);
   }
+}
+
+/** Safety net for missed Parcelo webhooks, and bookings that are still waiting: every minute. */
+let syncing = false;
+async function syncDeliveries() {
+  if (syncing) return;
+  syncing = true;
   try {
-    // Safety net for missed Parcelo webhooks, and bookings that are still waiting.
     const d = await syncActiveDeliveries();
     if (d.booked || d.polled || d.failed) console.info(`[worker] deliveries: ${d.booked} booked, ${d.polled} polled, ${d.failed} failed`);
   } catch (e) {
     console.error("[worker] delivery sync failed", e);
+  } finally {
+    syncing = false;
   }
 }
+
 const timer = setInterval(sweep, 5 * 60_000);
+const deliveryTimer = setInterval(syncDeliveries, 60_000);
 void sweep();
+void syncDeliveries();
 
 console.info("[worker] running");
 
 async function shutdown() {
   clearInterval(timer);
+  clearInterval(deliveryTimer);
   await worker.close();
   await deliveries.close();
   await realtime.close();
