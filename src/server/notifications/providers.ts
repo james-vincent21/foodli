@@ -113,10 +113,10 @@ function escapeHtml(s: string) {
 
 function toHtml(text: string) {
   const body = escapeHtml(text)
-    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#eb1531">$1</a>')
+    .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#d61d2e">$1</a>')
     .replace(/\n/g, "<br>");
   return `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1c1212;max-width:560px;margin:auto;padding:24px">
-<div style="font-weight:700;font-size:20px;color:#eb1531;margin-bottom:16px">Foodli</div>${body}</div>`;
+<div style="font-weight:700;font-size:20px;color:#d61d2e;margin-bottom:16px">Foodli</div>${body}</div>`;
 }
 
 /** Whether email really leaves the server (otherwise it is only printed in the worker log). */

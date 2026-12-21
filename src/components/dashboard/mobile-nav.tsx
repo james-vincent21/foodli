@@ -49,7 +49,7 @@ export function MobileNav({ title, nav }: { title: string; nav: NavItem[] }) {
           <div className="absolute inset-y-0 left-0 flex w-[82%] max-w-80 flex-col bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-line px-4">
               <div className="flex items-center gap-2">
-                <Logo className="h-6" />
+                <Logo className="h-8" />
                 <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand-deep">{title}</span>
               </div>
               <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="grid size-10 place-items-center rounded-xl hover:bg-brand-soft">

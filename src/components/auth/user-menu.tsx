@@ -27,11 +27,11 @@ export function UserMenu() {
     };
   }, [open]);
 
-  if (isPending) return <span className="size-9 animate-pulse rounded-full bg-brand-tint" aria-hidden />;
+  if (isPending) return <span className="size-10 animate-pulse rounded-full bg-brand-tint" aria-hidden />;
 
   if (!session) {
     return (
-      <ButtonLink href="/login" variant="ghost" size="sm">
+      <ButtonLink href="/login" variant="ghost" size="lg" className="max-sm:px-4">
         Sign in
       </ButtonLink>
     );
@@ -56,10 +56,10 @@ export function UserMenu() {
         aria-label="Your account"
         className="rounded-full focus-visible:outline-2 focus-visible:outline-brand"
       >
-        <UserAvatar name={session.user.name} image={session.user.image} />
+        <UserAvatar name={session.user.name} image={session.user.image} className="size-10" />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-12 z-40 w-60 overflow-hidden rounded-2xl border border-line bg-white py-2 shadow-xl shadow-black/5">
+        <div role="menu" className="absolute right-0 top-13 z-40 w-60 overflow-hidden rounded-2xl border border-line bg-white py-2 shadow-xl shadow-black/5">
           <p className="truncate px-4 pb-2 pt-1 text-sm font-semibold">{session.user.name}</p>
           {links.map((l) => (
             <Link key={l.href + l.label} role="menuitem" href={l.href} onClick={() => setOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm hover:bg-brand-soft">

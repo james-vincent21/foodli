@@ -74,7 +74,7 @@ export function SiteFooter() {
       <Container className="relative z-10 pt-14 sm:pt-20 lg:pr-52 xl:pr-60">
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-[1.35fr_1fr_1fr] md:gap-0">
           <div className="col-span-2 md:col-span-1 md:pr-10">
-            <Logo className="h-16 sm:h-20" />
+            <Logo className="h-20 sm:h-24" />
             <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-ink/80 sm:text-base">{siteConfig.tagline}</p>
             <ul className="mt-6 flex gap-3" aria-label="foodli on social media">
               {social.map((s) => {
@@ -155,7 +155,7 @@ function Decoration() {
 
       <Leaf className="left-[6%] top-[58%] w-8 rotate-[-20deg] max-md:hidden" fill="#fca32b" />
       <Leaf className="bottom-[25%] left-[28%] w-8 rotate-[-25deg] max-md:hidden" fill="#fe9a1a" />
-      <Leaf className="right-[22%] top-[24%] w-7 rotate-[70deg] max-lg:hidden" fill="#eb1531" />
+      <Leaf className="right-[22%] top-[24%] w-7 rotate-[70deg] max-lg:hidden" fill="#d61d2e" />
       <Leaf className="right-[23%] top-[36%] w-6 rotate-[50deg] max-lg:hidden" fill="#f0442c" />
       <Leaf className="right-[17%] bottom-[24%] w-10 rotate-[-30deg] max-lg:hidden" fill="#fe9a1a" />
 
@@ -165,16 +165,16 @@ function Decoration() {
           <linearGradient id="ft-sun" x1="0" x2="1">
             <stop offset="0" stopColor="#feb019" />
             <stop offset=".5" stopColor="#fe8a0c" />
-            <stop offset="1" stopColor="#feca04" />
+            <stop offset="1" stopColor="#fda707" />
           </linearGradient>
           <linearGradient id="ft-red" x1="0" x2="1">
             <stop offset="0" stopColor="#e3122d" />
-            <stop offset="1" stopColor="#eb1531" />
+            <stop offset="1" stopColor="#d61d2e" />
           </linearGradient>
           <linearGradient id="ft-front" x1="0" x2="1">
-            <stop offset="0" stopColor="#fe7d02" />
+            <stop offset="0" stopColor="#fb7607" />
             <stop offset=".6" stopColor="#fe9a0e" />
-            <stop offset="1" stopColor="#feca04" />
+            <stop offset="1" stopColor="#fda707" />
           </linearGradient>
         </defs>
         <path fill="url(#ft-sun)" d="M0 62c140-34 250 6 380 34 150 32 330 58 530 46 200-12 330-92 530-108v166H0Z" />
@@ -186,13 +186,13 @@ function Decoration() {
       <svg viewBox="0 0 260 420" className="absolute bottom-0 right-0 h-[19rem] w-auto max-lg:hidden xl:right-6 xl:h-[22rem]">
         <defs>
           <linearGradient id="ft-flame" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#feca04" />
+            <stop offset="0" stopColor="#fda707" />
             <stop offset=".45" stopColor="#fe8a0c" />
-            <stop offset="1" stopColor="#eb1531" />
+            <stop offset="1" stopColor="#d61d2e" />
           </linearGradient>
         </defs>
         <path fill="url(#ft-flame)" d="M120 10c95 70 130 170 85 250-25 45-75 70-80 130l-5 30H40c-10-80 20-140 70-190 45-45 55-120 10-220Z" />
-        <path fill="#feca04" d="M215 120c45 55 40 130-20 190 25-60 30-120 20-190Z" />
+        <path fill="#fda707" d="M215 120c45 55 40 130-20 190 25-60 30-120 20-190Z" />
         <g transform="rotate(22 160 300)" fill="#f9dcb5">
           <rect x="150" y="262" width="18" height="190" rx="9" />
           <path d="M136 205h46v30c0 18-10 30-23 30s-23-12-23-30Z" />

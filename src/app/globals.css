@@ -4,16 +4,16 @@
   --font-sans: var(--font-inter);
   --font-display: var(--font-poppins);
 
-  /* Brand: the logo's colours. Red #EB1531 leads; orange #FE7D02 and yellow #FECA04 are accents, on white. */
-  --color-brand: #eb1531;
-  --color-brand-dark: #c80f28;
-  --color-brand-deep: #8e0d22;
+  /* Brand: the logo's colours. Red #D61D2E leads; orange #FB7607 and amber #FDA707 are accents, on white. */
+  --color-brand: #d61d2e;
+  --color-brand-dark: #b3172a;
+  --color-brand-deep: #7f1020;
   --color-brand-soft: #fff1f2;
   --color-brand-tint: #ffe1e4;
   --color-secondary: #181211;
-  --color-accent: #fe7d02; /* logo orange */
+  --color-accent: #fb7607; /* logo orange */
   --color-accent-soft: #fff1e3;
-  --color-sun: #feca04; /* logo yellow */
+  --color-sun: #fda707; /* logo amber */
   --color-sun-soft: #fff8db;
 
   --color-danger: #c8102e; /* errors, rejected, sold out */
@@ -30,12 +30,12 @@
   --color-red-100: #ffe1e4;
   --color-red-200: #ffc7ce;
   --color-red-300: #ff9caa;
-  --color-red-400: #f6607a;
-  --color-red-500: #ee2f4d;
-  --color-red-600: #eb1531;
-  --color-red-700: #c80f28;
-  --color-red-800: #a50f25;
-  --color-red-900: #880f24;
+  --color-red-400: #f4677a;
+  --color-red-500: #e83448;
+  --color-red-600: #d61d2e;
+  --color-red-700: #b3172a;
+  --color-red-800: #941628;
+  --color-red-900: #7b1626;
   --color-red-950: #4c040f;
 
   --color-ink: #181211;
@@ -60,11 +60,11 @@ body {
 
 /* The logo's flame: red into orange, for brand panels and accents. */
 @utility bg-flame {
-  background-color: #eb1531;
-  background-image: linear-gradient(135deg, #eb1531 0%, #f2391f 50%, #fe7d02 100%);
+  background-color: #d61d2e;
+  background-image: linear-gradient(135deg, #d61d2e 0%, #e8461b 50%, #fb7607 100%);
 }
 @utility text-flame {
-  background-image: linear-gradient(100deg, #eb1531 0%, #fe7d02 70%, #feca04 100%);
+  background-image: linear-gradient(100deg, #d61d2e 0%, #fb7607 70%, #fda707 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

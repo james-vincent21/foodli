@@ -4,7 +4,7 @@ import { HeroScene } from "./hero-scene";
 
 const INK = "#1c1212";
 const MUTED = "#6b5b5b";
-const RED = "#eb1531";
+const RED = "#d61d2e";
 
 const tabs = [
   { label: "Home", x: 60, active: false },

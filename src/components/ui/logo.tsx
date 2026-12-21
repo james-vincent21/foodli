@@ -6,8 +6,8 @@ import logo from "../../../public/brand/logo.png";
 import logoWhite from "../../../public/brand/logo-white.png";
 
 /**
- * The foodli UK wordmark (red, orange and yellow, with "UK" built in). All white ("inverse") on
- * red backgrounds. Height is set by className (default h-9); width follows the image.
+ * The foodli UK logo (red wordmark with a steaming pan, spoon and fork "oo", and a "UK" badge built in). All white ("inverse") on
+ * red backgrounds. Height is set by className (default h-12); width follows the image.
  */
 export function Logo({
   tone = "default",
@@ -30,6 +30,6 @@ export function Logo({
       sizes="200px"
     />
   );
-  const classes = cn("flex h-9 shrink-0 items-center", className);
+  const classes = cn("flex h-12 shrink-0 items-center", className);
   return href === null ? <span className={classes}>{img}</span> : <Link href={href} aria-label={`${siteConfig.name} UK home`} className={classes}>{img}</Link>;
 }

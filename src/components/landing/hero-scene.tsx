@@ -1,11 +1,11 @@
 import { cn } from "@/lib/cn";
 import "./hero-scene.css";
 
-const RED = "#eb1531";
-const RED_DARK = "#8e0d22";
+const RED = "#d61d2e";
+const RED_DARK = "#7f1020";
 const RED_SOFT = "#ffe1e4";
-const ORANGE = "#fe7d02";
-const YELLOW = "#feca04";
+const ORANGE = "#fb7607";
+const YELLOW = "#fda707";
 const INK = "#1c1212";
 
 /** Animated hero illustration: food is cooked, packed, ridden over and delivered. */
@@ -104,7 +104,7 @@ export function HeroScene({ className, idPrefix = "hero", nested }: Props) {
         <circle cx="413" cy="310" r="2" fill="#ffc7ce" />
         <rect x="370" y="254" width="18" height="18" rx="3" fill={RED_SOFT} />
         <rect x="422" y="254" width="18" height="18" rx="3" fill={RED_SOFT} />
-        <g className="hs-window-light" fill="#feca04">
+        <g className="hs-window-light" fill="#fda707">
           <rect x="370" y="254" width="18" height="18" rx="3" />
           <rect x="422" y="254" width="18" height="18" rx="3" />
         </g>
@@ -143,7 +143,7 @@ export function HeroScene({ className, idPrefix = "hero", nested }: Props) {
             <rect x="34" y="336" width="66" height="10" rx="5" fill={RED} />
             <path d="M94 342 106 302" stroke={RED_DARK} strokeWidth="6" strokeLinecap="round" />
             <path d="M100 302h14" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-            <circle cx="110" cy="312" r="4" fill="#feca04" />
+            <circle cx="110" cy="312" r="4" fill="#fda707" />
             {/* Wheels */}
             <circle cx="42" cy="354" r="12" fill={INK} />
             <circle cx="42" cy="354" r="4" fill="#ffc7ce" />

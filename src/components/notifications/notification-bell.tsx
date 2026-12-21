@@ -96,9 +96,9 @@ function BellMenu() {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
-        className="relative grid size-9 place-items-center rounded-full text-ink transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand"
+        className="relative grid size-11 place-items-center rounded-full text-ink transition hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-brand"
       >
-        <Icon className={cn("size-5", ringing && "animate-[bell-ring_0.6s_ease-in-out_2] text-brand")} />
+        <Icon className={cn("size-6", ringing && "animate-[bell-ring_0.6s_ease-in-out_2] text-brand")} />
         {unread > 0 && (
           // The red dot with the unread count; it pulses when a new notice arrives.
           <span className="absolute -right-1.5 -top-1.5 isolate min-w-5 rounded-full bg-brand px-1 text-center text-[11px] font-bold leading-5 text-white ring-2 ring-white">
