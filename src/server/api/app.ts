@@ -224,10 +224,10 @@ async function chatDelivery(c: Context<Env>, id: string) {
   const user = need(c);
   const delivery = await db.delivery.findUnique({
     where: { id },
-    include: { vendorOrder: { include: { order: { select: { userId: true } }, vendor: { select: { userId: true, kitchenName: true } } } } },
+    include: { vendorOrder: { include: { order: { select: { customerId: true } }, vendor: { select: { userId: true, kitchenName: true } } } } },
   });
   if (!delivery || !delivery.trackingCode) throw new AppError("Delivery chat is unavailable.", 404);
-  const side = user.role === "CUSTOMER" && delivery.vendorOrder.order.userId === user.id
+  const side: "customer" | "sender" | null = user.role === "CUSTOMER" && delivery.vendorOrder.order.customerId === user.id
     ? "customer"
     : user.role === "VENDOR" && delivery.vendorOrder.vendor.userId === user.id
       ? "sender"
