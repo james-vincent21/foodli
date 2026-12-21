@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Poppins } from "next/font/google";
-import { Preloader } from "@/components/preloader/preloader";
 import { RealtimeProvider } from "@/components/realtime/realtime-provider";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
@@ -31,7 +30,6 @@ export default function RootLayout({ children, auth }: LayoutProps<"/">) {
     // Browser extensions add attributes to <html> and <body> before React loads; that is not a bug here.
     <html lang="en" data-scroll-behavior="smooth" className={`${inter.variable} ${poppins.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Preloader />
         <RealtimeProvider />
         {children}
         {auth}

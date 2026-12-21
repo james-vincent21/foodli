@@ -5,28 +5,35 @@ import { HeroScene } from "@/components/landing/hero-scene";
 import { Logo } from "@/components/ui/logo";
 import "./preloader.css";
 
-/** Shortest time the preloader stays, so the story can play from cooking to delivered. */
-const MIN_MS = 1800;
+/** Shortest time the preloader stays: a short beat, so it never holds a ready page back for long. */
+const MIN_MS = 700;
 /** Pause on "Delivered" before fading out. */
-const HOLD_MS = 450;
+const HOLD_MS = 150;
 const FADE_MS = 500;
 /** The hero scene loops every 9s; this point in the loop shows "Delivered". */
 const SCENE_CYCLE_MS = 9000;
 const SCENE_DELIVERED_MS = 8200;
 
+/** Set once the preloader has played: it shows on the first full load of the home page only. */
+let played = false;
+
 /**
- * Full-screen loader on a full page load. It is rendered on the server so it covers the page
+ * Full-screen loader on the first full load of the home page. It is rendered on the server so it covers the page
  * before JavaScript runs, and the hero scene is driven by the progress bar: the 9s story
  * animations are paused and moved to the matching moment on every frame.
  */
 export function Preloader() {
-  const [stage, setStage] = useState<"loading" | "leaving" | "gone">("loading");
+  // Coming back to the home page in the same visit is instant: no loader again.
+  const [stage, setStage] = useState<"loading" | "leaving" | "gone">(() => (played ? "gone" : "loading"));
+  const skip = useRef(played);
   const rootRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
   const percentRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    if (skip.current) return;
+    played = true;
     const start = performance.now();
     let loaded = document.readyState === "complete";
     const onLoad = () => (loaded = true);
@@ -47,7 +54,7 @@ export function Preloader() {
       // Creep towards 90% while the page loads, finish once it has, never faster than MIN_MS.
       const target = loaded ? 1 : 0.9;
       const timeCap = Math.min(1, (now - start) / MIN_MS);
-      progress = Math.min(target, timeCap, progress + Math.max((target - progress) * 0.08, 0.004));
+      progress = Math.min(target, timeCap, progress + Math.max((target - progress) * 0.2, 0.02));
 
       const percent = Math.round(progress * 100);
       if (barRef.current) barRef.current.style.transform = `scaleX(${progress})`;

@@ -8,10 +8,12 @@ import { HowItWorks } from "@/components/landing/how-it-works";
 import { Perks } from "@/components/landing/perks";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
+import { Preloader } from "@/components/preloader/preloader";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <>
+      <Preloader />
       <SiteHeader />
       <main className="flex-1">
         <Hero />
