@@ -147,6 +147,8 @@ model Cuisine {
   name      String          @unique
   slug      String          @unique
   icon      String          @default("utensils")
+  /// Photo for the homepage "What are you craving?" plates; the icon shows when there is none.
+  image     String?
   sortOrder Int             @default(0)
   vendors   VendorCuisine[]
 }

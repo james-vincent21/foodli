@@ -20,7 +20,8 @@ const cardInclude = {
   city: true,
   cuisines: { include: { cuisine: true } },
   zones: { include: { zone: true }, take: 1 },
-  items: { where: { archived: false, isAvailable: true }, select: { price: true }, orderBy: { price: "asc" }, take: 1 },
+  // Cheapest first: the first one gives "From £x"; the photos among them decorate the card.
+  items: { where: { archived: false, isAvailable: true }, select: { name: true, price: true, image: true }, orderBy: { price: "asc" }, take: 12 },
 } satisfies Prisma.VendorInclude;
 
 type CardVendor = Prisma.VendorGetPayload<{ include: typeof cardInclude }>;
@@ -29,6 +30,9 @@ export type VendorCard = ReturnType<typeof toCard>;
 
 function toCard(v: CardVendor) {
   const cuisines = v.cuisines.map((c) => c.cuisine);
+  const dishesWithPhotos = v.items.filter((i) => i.image);
+  // The card's big picture: the cover, else a kitchen photo, else a dish photo.
+  const cover = v.coverImage ?? v.photos[0] ?? dishesWithPhotos[0]?.image ?? null;
   return {
     id: v.id,
     slug: v.slug,
@@ -44,7 +48,12 @@ function toCard(v: CardVendor) {
     priceFrom: v.items[0]?.price ?? null,
     minNoticeMins: v.minNoticeMins,
     isOpen: v.isOpen,
-    coverImage: publicUrl(v.coverImage),
+    coverImage: publicUrl(cover, 800),
+    /** Up to three dish photos shown as small round thumbnails (not repeating the big picture). */
+    dishPhotos: dishesWithPhotos
+      .filter((i) => i.image !== cover)
+      .slice(0, 3)
+      .map((i) => ({ name: i.name, url: publicUrl(i.image, 160)! })),
   };
 }
 

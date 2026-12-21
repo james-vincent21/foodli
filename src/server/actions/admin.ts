@@ -18,7 +18,8 @@ import { inviteAdmin, resendAdminInvite, revokeAdminInvite } from "@/server/serv
 import { emailConfigured, emailHtml, smtpConfig, smtpTransport } from "@/server/notifications/providers";
 import { seal } from "@/server/secret-box";
 import { FOOD_ICONS } from "@/components/ui/icons";
-import { bool, money, num, run, str, type ActionResult } from "./result";
+import { bool, file, money, num, run, str, type ActionResult } from "./result";
+import { saveUpload } from "@/server/storage";
 
 const admin = () => actionUser(["ADMIN"]);
 
@@ -157,6 +158,17 @@ export async function saveCuisineAction(_: unknown, form: FormData): Promise<Act
       throw new AppError("That cuisine already exists.");
     }
   }, "Cuisine saved.");
+}
+
+/** One-click cuisine photo for the homepage plates: upload ("photo") or remove ("remove"). */
+export async function cuisinePhotoAction(id: string, form: FormData): Promise<ActionResult> {
+  return run(async () => {
+    await admin();
+    const photo = file(form, "photo");
+    if (photo) await db.cuisine.update({ where: { id }, data: { image: await saveUpload(photo, { folder: "cuisines" }) } });
+    else if (bool(form, "remove")) await db.cuisine.update({ where: { id }, data: { image: null } });
+    else throw new AppError("Choose a photo.");
+  }, "Photo updated.");
 }
 
 export async function deleteCuisineAction(id: string) {

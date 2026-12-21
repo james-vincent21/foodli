@@ -12,7 +12,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-30 border-b border-line bg-white/85 backdrop-blur">
       <Container className="flex h-16 items-center justify-between gap-4">
         <Logo priority />
-        <nav aria-label="Main" className="hidden items-center gap-8 text-sm font-medium text-muted md:flex">
+        <nav aria-label="Main" className="hidden items-center gap-8 whitespace-nowrap text-sm font-medium text-muted lg:flex">
           {siteConfig.nav.map((item) => (
             <Link key={item.href} href={item.href} className="hover:text-brand">
               {item.label}
@@ -23,7 +23,7 @@ export function SiteHeader() {
           <CartButton />
           <NotificationBell />
           <UserMenu />
-          <ButtonLink href="/search" size="sm" className="ml-1 max-sm:hidden">
+          <ButtonLink href="/search" size="sm" className="ml-1 whitespace-nowrap max-sm:hidden">
             Order now
           </ButtonLink>
         </div>

@@ -31,7 +31,7 @@ export function UserMenu() {
 
   if (!session) {
     return (
-      <ButtonLink href="/login" variant="ghost" size="lg" className="max-sm:px-4">
+      <ButtonLink href="/login" variant="ghost" size="lg" className="whitespace-nowrap max-sm:px-4">
         Sign in
       </ButtonLink>
     );

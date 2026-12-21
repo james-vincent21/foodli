@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, House } from "lucide-react";
 
 type City = { slug: string; name: string };
 
@@ -39,7 +39,10 @@ export function CitySelect({ cities }: { cities: City[] }) {
         onClick={() => setOpen((shown) => !shown)}
         className="flex h-12 w-full items-center justify-between gap-5 rounded-xl bg-brand-soft px-4 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-brand/40 sm:min-w-40"
       >
-        <span>{selected?.name ?? "All cities"}</span>
+        <span className="flex items-center gap-2.5">
+          <House aria-hidden className="size-5 text-brand" />
+          {selected?.name ?? "All cities"}
+        </span>
         <ChevronDown aria-hidden className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
       {open && (

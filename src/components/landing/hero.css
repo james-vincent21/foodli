@@ -1,0 +1,200 @@
+/*
+ * Home page hero: poster lettering that pops in word by word, the burger and its sticker bouncing in,
+ * the animated delivery scene sliding in on the right, all over a softly drawn kitchen.
+ */
+
+/* ---------- Layout ---------- */
+.hero-grid {
+  display: grid;
+  gap: 2rem;
+  grid-template-areas: "copy" "burger" "search" "stats" "scene";
+}
+.hero-copy { grid-area: copy; }
+.hero-burger { grid-area: burger; }
+.hero-search { grid-area: search; }
+.hero-stats { grid-area: stats; }
+.hero-scene-card { grid-area: scene; width: 100%; max-width: 32rem; margin-inline: auto; }
+
+@media (min-width: 768px) {
+  .hero-grid {
+    grid-template-columns: 1.1fr 0.9fr;
+    grid-template-areas: "copy burger" "search search" "stats stats" "scene scene";
+    column-gap: 1.5rem;
+    align-items: center;
+  }
+}
+@media (min-width: 1024px) {
+  .hero-grid {
+    grid-template-columns: 1.05fr 0.95fr 0.9fr;
+    grid-template-areas: "copy burger scene" "search search scene" "stats stats scene";
+    row-gap: 1.75rem;
+  }
+  .hero-burger { margin-inline: -3rem -2.5rem; }
+  .hero-search { margin-right: -1.5rem; }
+  .hero-scene-card { max-width: none; align-self: center; }
+}
+
+/* ---------- Lettering ---------- */
+.hero-title {
+  font-family: var(--font-poster-display), var(--font-poppins), sans-serif;
+  font-size: 3rem;
+  line-height: 0.98;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+  /* White outline, like a sticker, with a short hard shadow under it. */
+  -webkit-text-stroke: 0.1em #fff;
+  paint-order: stroke fill;
+  filter: drop-shadow(0 0.06em 0 rgb(127 16 32 / 0.16));
+}
+@media (min-width: 640px) { .hero-title { font-size: 3.75rem; } }
+@media (min-width: 768px) { .hero-title { font-size: 3.5rem; } }
+@media (min-width: 1024px) { .hero-title { font-size: clamp(3.25rem, 5.4vw, 4.25rem); } }
+
+.hero-script {
+  display: inline-block;
+  margin-top: 0.05em;
+  font-family: var(--font-poster-script), cursive;
+  font-size: 1.12em;
+  line-height: 1.2;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--color-sun);
+  -webkit-text-stroke: 0.09em #fff;
+  transform-origin: 10% 60%;
+}
+
+.hero-sticker {
+  position: absolute;
+  top: 2%;
+  right: -3%;
+  display: grid;
+  place-items: center;
+  padding: 0.7em 0.9em;
+  border: 4px solid #fff;
+  border-radius: 50% 46% 52% 48% / 55% 50% 50% 45%;
+  background: #ffd23f;
+  box-shadow: 0 10px 24px -8px rgb(127 16 32 / 0.35);
+  font-family: var(--font-poster-display), sans-serif;
+  font-size: clamp(1rem, 2.2vw, 1.45rem);
+  line-height: 0.9;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--color-brand);
+  transform: rotate(-10deg);
+}
+
+/* ---------- Kitchen ---------- */
+.hero-backdrop {
+  background: linear-gradient(180deg, #fff8ee 0%, #fdeedd 72%, #f6dcc0 100%);
+}
+.hero-tiles {
+  background-image:
+    linear-gradient(rgb(150 90 50 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(150 90 50 / 0.07) 1px, transparent 1px);
+  background-size: 64px 48px;
+  mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 85%);
+}
+.hero-counter {
+  background:
+    repeating-linear-gradient(90deg, rgb(120 70 30 / 0.05) 0 2px, transparent 2px 110px),
+    linear-gradient(180deg, #edcfa9 0%, #e2b887 14%, #d8a873 100%);
+  box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.5), 0 -10px 30px rgb(160 90 40 / 0.12);
+}
+
+/* ---------- Motion ---------- */
+.hero-anim {
+  animation-duration: 0.7s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-delay: calc(var(--beat, 0) * 90ms + 120ms);
+}
+/* Wait while the preloader covers the page, so the pop-in is seen. */
+html:has(.preloader:not([data-leaving])) .hero-anim {
+  animation-play-state: paused;
+}
+
+.hero-pop { animation-name: hero-pop; transform-origin: 50% 80%; }
+@keyframes hero-pop {
+  0% { opacity: 0; transform: translateY(0.4em) scale(0.4) rotate(-8deg); }
+  55% { opacity: 1; transform: translateY(-0.06em) scale(1.15) rotate(3deg); }
+  78% { transform: scale(0.96) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+.hero-pop-big { animation-name: hero-pop-big; animation-duration: 0.95s; }
+@keyframes hero-pop-big {
+  0% { opacity: 0; transform: scale(0.2) rotate(-14deg); }
+  50% { opacity: 1; transform: scale(1.18) rotate(4deg); }
+  72% { transform: scale(0.94) rotate(-2deg); }
+  88% { transform: scale(1.03) rotate(0.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+.hero-rise { animation-name: hero-rise; }
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero-pop-burger { animation-name: hero-pop-burger; animation-duration: 1s; }
+@keyframes hero-pop-burger {
+  0% { opacity: 0; transform: scale(0.55) rotate(-12deg); }
+  58% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  80% { transform: scale(0.98) rotate(-0.5deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+.hero-float { animation: hero-float 5s ease-in-out 1.6s infinite; }
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(-1deg); }
+}
+
+.hero-pop-sticker { animation-name: hero-pop-sticker; animation-duration: 0.8s; }
+@keyframes hero-pop-sticker {
+  0% { opacity: 0; transform: scale(0) rotate(-50deg); }
+  65% { opacity: 1; transform: scale(1.18) rotate(-4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-10deg); }
+}
+
+.hero-slide { animation-name: hero-slide; animation-duration: 0.9s; }
+@keyframes hero-slide {
+  from { opacity: 0; transform: translateX(48px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.hero-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation-name: hero-draw;
+  animation-duration: 0.9s;
+}
+@keyframes hero-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Wall doodles drift a little; hanging utensils sway. */
+.hero-doodle {
+  transform: rotate(var(--rot, 0deg));
+  animation: hero-doodle 9s ease-in-out infinite;
+}
+@keyframes hero-doodle {
+  0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+  50% { transform: translateY(-8px) rotate(calc(var(--rot, 0deg) + 6deg)); }
+}
+.hero-sway { animation: hero-sway 4.5s ease-in-out infinite; transform-box: view-box; }
+@keyframes hero-sway {
+  0%, 100% { transform: rotate(-3deg); }
+  50% { transform: rotate(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-anim,
+  .hero-float,
+  .hero-doodle,
+  .hero-sway {
+    animation: none !important;
+  }
+  .hero-draw { stroke-dashoffset: 0; }
+}

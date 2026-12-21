@@ -91,6 +91,16 @@ export async function latestReviews(take = 6) {
   return rows.map((r) => ({ ...toPublic(r), kitchen: r.vendor }));
 }
 
+/** Average and count of all public reviews, for the homepage. Real reviews only. */
+export async function reviewSummary() {
+  const agg = await db.review.aggregate({
+    where: { hidden: false, vendor: { status: "APPROVED" } },
+    _avg: { rating: true },
+    _count: true,
+  });
+  return { average: Math.round((agg._avg.rating ?? 0) * 10) / 10, count: agg._count };
+}
+
 export async function setReviewHidden(reviewId: string, hidden: boolean) {
   const review = await db.review.update({ where: { id: reviewId }, data: { hidden } });
   await refreshRating(review.vendorId);

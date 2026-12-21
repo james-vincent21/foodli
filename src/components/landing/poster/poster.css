@@ -1,0 +1,62 @@
+/* Poster headings and scroll pop-ins for the home page sections. */
+
+.poster-title {
+  color: var(--color-brand);
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0.07em 0 #ffd9b8;
+}
+.poster-script {
+  display: inline-block;
+  color: var(--color-sun);
+  transform: rotate(-3deg);
+  transform-origin: left bottom;
+}
+
+.poster-title-inverse { color: #fff; text-shadow: 0 0.07em 0 rgb(80 8 18 / 0.35); }
+.poster-script-inverse { color: #ffd23f; }
+
+/* Pops in as it scrolls into view. Browsers without scroll timelines just show it. */
+@supports (animation-timeline: view()) {
+  .pop-in-view {
+    animation: pop-in-view linear both;
+    animation-timeline: view();
+    animation-range: entry calc(var(--i, 0) * 5%) entry calc(70% + var(--i, 0) * 5%);
+  }
+}
+@keyframes pop-in-view {
+  0% { opacity: 0; transform: translateY(28px) scale(0.7) rotate(-4deg); }
+  70% { opacity: 1; transform: translateY(-4px) scale(1.05) rotate(1deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* "How it works": the hero's warm tiled kitchen wall. */
+.how-wall {
+  background-color: #fff6ea;
+  background-image:
+    linear-gradient(rgb(150 90 50 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(150 90 50 / 0.07) 1px, transparent 1px),
+    linear-gradient(180deg, #fff8ee 0%, #fdeedd 100%);
+  background-size: 64px 48px, 64px 48px, auto;
+}
+
+/* A gentle bob for step pictures. */
+.how-bob { animation: how-bob 3.2s ease-in-out infinite; }
+@keyframes how-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(-4deg); }
+}
+
+/* The review that slides into first place pops in. */
+.review-slide.is-active > * { animation: review-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1.2); }
+@keyframes review-in {
+  from { opacity: 0.4; transform: translateX(28px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in-view,
+  .how-bob,
+  .review-slide.is-active > * { animation: none !important; }
+}

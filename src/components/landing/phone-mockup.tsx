@@ -56,11 +56,7 @@ export function PhoneMockup({ className }: { className?: string }) {
         </g>
 
         {/* Header */}
-        <circle cx="44" cy="84" r="13" fill={RED} />
-        <path d="M37 83h14a7 7 0 0 1-14 0Z" fill="#fff" />
-        <text x="64" y="90" fontSize="17" fontWeight="700" fill={INK} fontFamily="var(--font-fraunces), serif">
-          {siteConfig.name}
-        </text>
+        <image href="/brand/logo.png" x="28" y="66" width="108" height="36" preserveAspectRatio="xMinYMid meet" />
 
         <text x="30" y="132" fontSize="21" fontWeight="700" fill={INK} fontFamily="var(--font-fraunces), serif">
           Track your order

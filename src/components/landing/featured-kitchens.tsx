@@ -1,22 +1,18 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import type { CSSProperties } from "react";
 import { Suspense } from "react";
 import { Container } from "@/components/ui/container";
-import { SectionHeading } from "@/components/ui/section-heading";
 import { getFeaturedVendors, listCities, searchVendors } from "@/server/services/catalog";
 import { KitchenCard, KitchenGridSkeleton } from "./kitchen-card";
+import { PosterHeading } from "./poster/poster-heading";
 
 /** Paid homepage promotion slots. */
 export function FeaturedKitchens() {
   return (
-    <section id="kitchens" className="scroll-mt-20 py-16">
+    <section id="kitchens" className="relative scroll-mt-20 bg-gradient-to-b from-white to-cream-soft py-16 md:py-20">
       <Container>
-        <div className="flex items-end justify-between gap-4">
-          <SectionHeading eyebrow="Featured kitchens" title="Loved by your neighbours" />
-          <Link href="/search" className="shrink-0 text-sm font-semibold text-brand hover:underline">
-            All kitchens →
-          </Link>
-        </div>
+        <PosterHeading eyebrow="Featured kitchens" title="Loved by your neighbours" action={{ href: "/search", label: "All kitchens" }} />
         <Suspense fallback={<KitchenGridSkeleton />}>
           <FeaturedGrid />
         </Suspense>
@@ -33,9 +29,11 @@ async function FeaturedGrid() {
   if (!featured) kitchens = await searchVendors({ take: 3 });
   if (kitchens.length === 0) return <p className="mt-8 text-muted">Kitchens are joining soon. Check back shortly!</p>;
   return (
-    <div className="mt-8 grid gap-6 md:grid-cols-3">
-      {kitchens.map((k) => (
-        <KitchenCard key={k.id} kitchen={k} featured={featured} />
+    <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {kitchens.map((k, i) => (
+        <div key={k.id} className="pop-in-view" style={{ "--i": i % 3 } as CSSProperties}>
+          <KitchenCard kitchen={k} featured={featured} />
+        </div>
       ))}
     </div>
   );
@@ -64,7 +62,7 @@ async function CityKitchensInner({ searchParams }: { searchParams: Promise<Recor
   return (
     <>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <SectionHeading eyebrow="Near you" title={`Home kitchens in ${current.name}`} />
+        <PosterHeading eyebrow="Near you" title={`Home kitchens in ${current.name}`} />
         <nav aria-label="Cities" className="flex flex-wrap gap-2">
           {cities.map((c) => (
             <Link
@@ -87,9 +85,11 @@ async function CityKitchensInner({ searchParams }: { searchParams: Promise<Recor
       {kitchens.length === 0 ? (
         <p className="mt-8 text-muted">No kitchens in {current.name} yet. Are you a home cook here? <Link href="/become-a-cook" className="font-semibold text-brand">Join foodli</Link>.</p>
       ) : (
-        <div className="mt-8 grid gap-6 md:grid-cols-3">
-          {kitchens.map((k) => (
-            <KitchenCard key={k.id} kitchen={k} />
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {kitchens.map((k, i) => (
+            <div key={k.id} className="pop-in-view" style={{ "--i": i % 3 } as CSSProperties}>
+              <KitchenCard kitchen={k} />
+            </div>
           ))}
         </div>
       )}
