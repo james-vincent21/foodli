@@ -17,7 +17,8 @@ export type TemplateKey =
   | "vendor_approved"
   | "vendor_rejected"
   | "vendor_suspended"
-  | "promotion_active";
+  | "promotion_active"
+  | "admin_invite";
 
 export type Template = { sms?: string; subject?: string; email?: string };
 
@@ -37,6 +38,7 @@ export const TEMPLATE_INFO: Record<TemplateKey, { label: string; vars: string[] 
   vendor_rejected: { label: "Kitchen application declined", vars: ["name", "kitchen", "note"] },
   vendor_suspended: { label: "Kitchen suspended", vars: ["name", "kitchen", "note"] },
   promotion_active: { label: "Promotion booked", vars: ["kitchen", "slot", "start", "end"] },
+  admin_invite: { label: "Admin invitation (email)", vars: ["inviter", "url", "expires"] },
 };
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, Template> = {
@@ -112,6 +114,11 @@ export const DEFAULT_TEMPLATES: Record<TemplateKey, Template> = {
     sms: "Foodli: {{kitchen}} is booked in {{slot}} from {{start}} to {{end}}.",
     subject: "Your promotion is booked",
     email: "{{kitchen}} will be featured in {{slot}} from {{start}} to {{end}}. Thank you!",
+  },
+  admin_invite: {
+    subject: "You're invited to help run Foodli",
+    email:
+      "Hi,\n\n{{inviter}} invited you to become a Foodli admin.\n\nOpen this link and sign in with this email address to accept:\n{{url}}\n\nThe link works until {{expires}}. If you weren't expecting this, ignore this email.",
   },
 };
 

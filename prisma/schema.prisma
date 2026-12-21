@@ -42,6 +42,7 @@ model User {
   statusEvents    OrderStatusEvent[]
   payoutsRecorded Payout[]
   inbox           UserNotification[]
+  adminInvites    AdminInvite[]      @relation("AdminInvitesSent")
 
   @@map("user")
 }
@@ -574,4 +575,20 @@ model UserNotification {
 
   @@index([userId, createdAt])
   @@index([userId, readAt])
+}
+
+/// An emailed invitation to become an admin. Only the SHA-256 of the link's token is stored.
+model AdminInvite {
+  id           String    @id @default(cuid())
+  email        String
+  tokenHash    String    @unique
+  invitedById  String?
+  invitedBy    User?     @relation("AdminInvitesSent", fields: [invitedById], references: [id], onDelete: SetNull)
+  createdAt    DateTime  @default(now())
+  expiresAt    DateTime
+  acceptedAt   DateTime?
+  acceptedById String?
+  revokedAt    DateTime?
+
+  @@index([email])
 }

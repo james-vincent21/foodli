@@ -19,6 +19,7 @@ const nav: NavItem[] = [
   { href: "/admin/zones", label: "Cities & zones", icon: "zones" },
   { href: "/admin/cuisines", label: "Cuisines", icon: "cuisines" },
   { href: "/admin/users", label: "Customers & staff", icon: "users" },
+  { href: "/admin/admins", label: "Admins", icon: "admins" },
   { href: "/admin/notifications", label: "SMS & email log", icon: "mail" },
   { href: "/admin/settings", label: "Settings", icon: "settings" },
   { href: "/admin/account", label: "My account", icon: "account" },

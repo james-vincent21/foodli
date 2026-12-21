@@ -72,3 +72,8 @@ function toHtml(text: string) {
   return `<div style="font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1c1212;max-width:560px;margin:auto;padding:24px">
 <div style="font-weight:700;font-size:20px;color:#eb1531;margin-bottom:16px">Foodli</div>${body}</div>`;
 }
+
+/** Whether email really leaves the server (otherwise it is only printed in the worker log). */
+export function emailConfigured() {
+  return Boolean((process.env.SMTP_USER && process.env.SMTP_PASS) || process.env.RESEND_API_KEY);
+}

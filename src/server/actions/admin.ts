@@ -14,6 +14,8 @@ import { slotSchema } from "@/server/services/promotions";
 import { setReviewHidden } from "@/server/services/reviews";
 import { setVendorStatus, slugify } from "@/server/services/vendors";
 import { isSuperAdmin } from "@/server/super-admin";
+import { inviteAdmin, resendAdminInvite, revokeAdminInvite } from "@/server/services/admin-invites";
+import { emailConfigured } from "@/server/notifications/providers";
 import { FOOD_ICONS } from "@/components/ui/icons";
 import { bool, money, num, run, str, type ActionResult } from "./result";
 
@@ -281,6 +283,32 @@ export async function setUserBannedAction(userId: string, banned: boolean) {
     await db.user.update({ where: { id: userId }, data: { banned } });
     if (banned) await db.session.deleteMany({ where: { userId } });
   }, banned ? "Account blocked." : "Account unblocked.");
+}
+
+// ── Admin invitations (super admin only) ──
+export type InviteResult = ActionResult<{ url: string; email: string; emailed: boolean }>;
+
+export async function inviteAdminAction(_: unknown, form: FormData): Promise<InviteResult> {
+  return run(async () => {
+    const me = await admin();
+    const r = await inviteAdmin(me, str(form, "email"));
+    return { ...r, emailed: emailConfigured() };
+  }, "Invite sent.");
+}
+
+export async function resendAdminInviteAction(inviteId: string): Promise<InviteResult> {
+  return run(async () => {
+    const me = await admin();
+    const r = await resendAdminInvite(me, inviteId);
+    return { ...r, emailed: emailConfigured() };
+  }, "New link sent. The old link no longer works.");
+}
+
+export async function revokeAdminInviteAction(inviteId: string) {
+  return run(async () => {
+    const me = await admin();
+    await revokeAdminInvite(me, inviteId);
+  }, "Invite cancelled.");
 }
 
 // ── Delivery partner (Parcelo) ──

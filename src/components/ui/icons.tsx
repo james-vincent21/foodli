@@ -31,6 +31,7 @@ import {
   Wallet,
   Wheat,
   type LucideIcon,
+  ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
@@ -80,6 +81,7 @@ export const NAV_ICONS = {
   settings: Settings,
   account: UserRound,
   delivery: Bike,
+  admins: ShieldCheck,
 } satisfies Record<string, LucideIcon>;
 
 export type NavIconName = keyof typeof NAV_ICONS;
