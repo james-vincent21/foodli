@@ -11,7 +11,7 @@ export type InboxItem = {
 };
 
 /** Areas of data that changed; pages showing them refresh themselves. */
-export type Topic = "orders" | "deliveries" | "kitchens" | "menu" | "reviews" | "payouts" | "users" | "notifications";
+export type Topic = "orders" | "deliveries" | "kitchens" | "menu" | "reviews" | "payouts" | "users" | "notifications" | "location";
 
 export interface ServerToClient {
   /** A new bell notification for this user. */

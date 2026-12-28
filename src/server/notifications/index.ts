@@ -27,6 +27,16 @@ export async function notify(key: TemplateKey, to: { phone?: string | null; emai
   await Promise.all(jobs);
 }
 
+/**
+ * A sent message as staff may see it in the log. Anything that would let the reader into someone
+ * else's account is masked: one-time codes, and password-reset, confirmation and invite links.
+ */
+export function maskSecrets(text: string) {
+  return text
+    .replace(/https?:\/\/\S*(?:reset-password|verify-email|admin-invite)\S*/gi, "(private link hidden)")
+    .replace(/\d{6,}/g, "••••••");
+}
+
 /** Phone-only sign-ups get a generated address; never email it. */
 export function isPlaceholderEmail(email: string) {
   return email.endsWith("@phone.foodli.local");

@@ -35,7 +35,7 @@ export function RealtimeProvider() {
       timer = setTimeout(() => router.refresh(), 250); // several changes at once make one refresh
     };
     const offChange = onRealtime("data:changed", ({ topics }) => {
-      if (topics.every((t) => t === "notifications")) return; // only the bell cares
+      if (topics.every((t) => t === "notifications" || t === "location")) return; // only the bell and the app care
       refresh();
     });
     // After a dropped connection, changes may have been missed.

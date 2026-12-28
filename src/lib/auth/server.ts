@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { bearer } from "better-auth/plugins/bearer";
+import { emailOTP } from "better-auth/plugins/email-otp";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import { headers } from "next/headers";
 import { cache } from "react";
@@ -101,6 +102,10 @@ export const auth = betterAuth({
       "/phone-number/send-otp": { window: 60 * 10, max: 3 },
       "/phone-number/verify": { window: 60 * 10, max: 10 },
       "/sign-in/email": { window: 60, max: 5 },
+      "/email-otp/send-verification-otp": { window: 60 * 10, max: 5 },
+      "/email-otp/request-password-reset": { window: 60 * 10, max: 5 },
+      "/sign-in/email-otp": { window: 60 * 10, max: 10 },
+      "/email-otp/reset-password": { window: 60 * 10, max: 10 },
       "/sign-up/email": { window: 60 * 10, max: 5 },
       "/request-password-reset": { window: 60 * 10, max: 3 },
     },
@@ -123,6 +128,17 @@ export const auth = betterAuth({
       signUpOnVerification: {
         getTempEmail: phoneToPlaceholderEmail,
         getTempName: (n) => `Guest ${n.slice(-4)}`,
+      },
+    }),
+    // The mobile app signs in, signs up and resets passwords with a 6-digit code by email.
+    emailOTP({
+      otpLength: 6,
+      expiresIn: 600,
+      allowedAttempts: 5,
+      storeOTP: "hashed",
+      sendVerificationOTP: async ({ email, otp }) => {
+        if (process.env.NODE_ENV !== "production") console.info(`[otp:dev] ${email} → ${otp}`);
+        await notify("email_code", { email }, { code: otp });
       },
     }),
     // Lets the mobile app send "Authorization: Bearer <token>" instead of cookies.

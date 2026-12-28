@@ -15,7 +15,7 @@ export default function LegalPage() {
       <h2 className="mt-8 font-display text-xl font-semibold">Home cooks</h2>
       <p className="mt-2 text-muted">Cooks are verified by the foodli team before they can sell. foodli deducts its commission and platform charges from each delivered order and pays cooks the rest.</p>
       <h2 className="mt-8 font-display text-xl font-semibold">Your data</h2>
-      <p className="mt-2 text-muted">We store your name, phone number, email and addresses to deliver your orders and send you order updates by SMS and email. Card details are handled by Stripe and never stored by foodli. Identity documents uploaded by cooks are stored privately and only seen by the foodli team. Contact us to see or delete your data.</p>
+      <p className="mt-2 text-muted">We store your name, phone number, email and addresses to deliver your orders and send you order updates by SMS and email. While one of our riders carries an order, the app sends their location, also in the background, so that customer and the foodli team can see it. It is deleted when the delivery is done. Card details are handled by Stripe and never stored by foodli. Identity documents uploaded by cooks are stored privately and only seen by the foodli team. Contact us to see or delete your data.</p>
     </Container>
   );
 }

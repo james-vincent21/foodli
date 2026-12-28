@@ -1,4 +1,5 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { refresh } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { ZodError } from "zod";
@@ -7,11 +8,14 @@ import { UploadError } from "@/server/storage";
 
 export type ActionResult<T = void> = { ok: true; data?: T; message?: string } | { ok: false; error: string };
 
+/** Set while the mobile app's API runs an action: there is no page to refresh (and Next forbids it there). */
+export const fromApi = new AsyncLocalStorage<true>();
+
 /** Runs an action, turns rule violations into a message for the form, and refreshes the page. */
 export async function run<T>(fn: () => Promise<T>, message?: string): Promise<ActionResult<T>> {
   try {
     const data = await fn();
-    refresh();
+    if (!fromApi.getStore()) refresh();
     return { ok: true, data, message };
   } catch (err) {
     unstable_rethrow(err);

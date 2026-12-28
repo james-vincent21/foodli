@@ -3,6 +3,7 @@ import { PageHeader, Pill } from "@/components/ui/bits";
 import { formatDateTime } from "@/lib/time";
 import { requireAdmin } from "@/server/context";
 import { db } from "@/server/db";
+import { maskSecrets } from "@/server/notifications";
 
 export const metadata: Metadata = { title: "SMS & email log" };
 
@@ -24,8 +25,8 @@ export default async function AdminNotificationsPage() {
                 <td className="whitespace-nowrap p-3 text-muted">{formatDateTime(n.createdAt)}</td>
                 <td data-label="Type">{n.channel === "SMS" ? "SMS" : "Email"}</td>
                 <td data-label="To" className="text-xs">{n.to}</td>
-                {/* One-time codes are never shown here. */}
-                <td data-label="Message" className="max-w-md py-2 text-xs">{n.subject && <span className="block font-semibold">{n.subject}</span>}{/code is \d{6}/i.test(n.body) ? "Login code (hidden)" : n.body.slice(0, 220)}</td>
+                {/* One-time codes and private links are never shown here. */}
+                <td data-label="Message" className="max-w-md py-2 text-xs">{n.subject && <span className="block font-semibold">{maskSecrets(n.subject)}</span>}{maskSecrets(n.body).slice(0, 220)}</td>
                 <td data-label="Status" className="pr-3"><Pill tone={n.status === "SENT" ? "green" : n.status === "FAILED" ? "brand" : "amber"}>{n.status.toLowerCase()}</Pill>{n.error && <span className="mt-1 block max-w-48 text-xs text-brand-dark">{n.error.slice(0, 120)}</span>}</td>
               </tr>
             ))}

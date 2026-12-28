@@ -43,6 +43,7 @@ model User {
   payoutsRecorded Payout[]
   inbox           UserNotification[]
   adminInvites    AdminInvite[]      @relation("AdminInvitesSent")
+  location        RiderLocation?
 
   @@map("user")
 }
@@ -552,6 +553,18 @@ model Delivery {
 
   @@index([vendorOrderId])
   @@index([status, lastSyncedAt])
+}
+
+/// Where one of foodli's own riders is, sent by the app while they carry an order. Only the latest
+/// point is kept, and it is deleted when they have nothing left to deliver.
+model RiderLocation {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lat       Float
+  lng       Float
+  accuracy  Float? // metres
+  heading   Float? // degrees from north
+  updatedAt DateTime @updatedAt
 }
 
 /// What happened to a delivery: webhooks (id = Parcelo's event id, so duplicates are skipped), polls and staff actions.

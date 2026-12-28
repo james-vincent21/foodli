@@ -4,12 +4,18 @@ import { cors } from "hono/cors";
 import { z, ZodError } from "zod";
 import type { Role, VendorOrderStatus } from "@/generated/prisma/enums";
 import { auth } from "@/lib/auth/server";
+import { isAppleConfigured, isGoogleConfigured } from "@/lib/auth/providers";
 import { AppError, loadUser, type CurrentUser } from "@/server/auth";
 import { db } from "@/server/db";
 import { env, stripeEnabled } from "@/server/env";
 import { publicUrl, saveUpload, UploadError } from "@/server/storage";
 import { APIError } from "better-auth/api";
+import { APP_RETURN_URL, challengeSchema, createAppCode, exchangeAppCode } from "@/server/services/app-auth";
 import { deleteAddress, listAddresses, saveAddress } from "@/server/services/addresses";
+import { forgetIfDone, riderLocations, saveRiderLocation } from "@/server/services/rider-location";
+import { postcodePoint } from "@/server/postcodes";
+import { emailConfigured } from "@/server/notifications/providers";
+import { adminApi } from "./admin";
 import { getFeaturedVendors, getVendorPage, listCities, listCuisines, searchVendors } from "@/server/services/catalog";
 import { placeOrder, quoteCart } from "@/server/services/checkout";
 import { allowedNext, changeStatus, getCustomerOrder, listCustomerOrders, overallStatus } from "@/server/services/orders";
@@ -25,11 +31,14 @@ import { inbox, live } from "@/server/realtime";
 import {
   applyAsVendor,
   archiveMenuItem,
+  createCategory,
   createMenuItem,
+  deleteCategory,
   setAvailability,
   setItemAvailable,
   setItemImage,
   updateMenuItem,
+  updateVendorProfile,
 } from "@/server/services/vendors";
 
 /**
@@ -80,8 +89,50 @@ app.get("/health", (c) => c.json({ ok: true }));
 
 app.get("/config", async (c) => {
   const s = await db.settings.findUnique({ where: { id: "global" } });
-  return c.json({ currency: s?.currency ?? DEFAULT_CURRENCY, stripe: stripeEnabled(), contactPhone: s?.contactPhone, contactEmail: s?.contactEmail });
+  return c.json({
+    currency: s?.currency ?? DEFAULT_CURRENCY,
+    stripe: stripeEnabled(),
+    contactPhone: s?.contactPhone,
+    contactEmail: s?.contactEmail,
+    // Which sign-in methods the app may offer. Phone codes need a real SMS gateway in production.
+    signIn: {
+      google: isGoogleConfigured(),
+      apple: isAppleConfigured(),
+      phone: Boolean(process.env.SMS_API_URL) || !env.isProduction,
+      emailCode: !env.isProduction || (await emailConfigured()),
+    },
+  });
 });
+
+// ───────────────────────────── Google sign-in for the app ─────────────────────────────
+
+app.get("/app-auth/start", async (c) => {
+  const challenge = challengeSchema.parse(c.req.query("challenge"));
+  if (!isGoogleConfigured()) throw new AppError("Google sign-in isn't set up yet.", 503);
+  const res = await auth.api.signInSocial({
+    body: {
+      provider: "google",
+      callbackURL: `${env.appUrl}/api/v1/app-auth/finish?challenge=${challenge}`,
+      errorCallbackURL: `${env.appUrl}/api/v1/app-auth/finish?failed=1`,
+      disableRedirect: true,
+    },
+    headers: c.req.raw.headers,
+    asResponse: true,
+  });
+  const { url } = (await res.json()) as { url?: string };
+  if (!res.ok || !url) throw new AppError("Couldn't start Google sign-in. Please try again.", 502);
+  for (const cookie of res.headers.getSetCookie()) c.header("set-cookie", cookie, { append: true });
+  return c.redirect(url);
+});
+
+app.get("/app-auth/finish", async (c) => {
+  const challenge = challengeSchema.safeParse(c.req.query("challenge"));
+  const user = c.get("user");
+  if (c.req.query("failed") || c.req.query("error") || !challenge.success || !user) return c.redirect(`${APP_RETURN_URL}?error=1`);
+  return c.redirect(`${APP_RETURN_URL}?code=${await createAppCode(user.id, challenge.data)}`);
+});
+
+app.post("/app-auth/token", async (c) => c.json(await exchangeAppCode(await c.req.json())));
 
 app.get("/cities", async (c) => c.json(await listCities()));
 app.get("/cuisines", async (c) => c.json(await listCuisines()));
@@ -124,7 +175,10 @@ app.post("/cart/quote", async (c) => {
 
 app.get("/me", async (c) => {
   const user = need(c);
-  const vendor = await db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, slug: true, status: true, kitchenName: true } });
+  const [vendor, passwords] = await Promise.all([
+    db.vendor.findUnique({ where: { userId: user.id }, select: { id: true, slug: true, status: true, kitchenName: true } }),
+    db.account.count({ where: { userId: user.id, providerId: "credential" } }),
+  ]);
   return c.json({
     id: user.id,
     name: user.name,
@@ -132,6 +186,7 @@ app.get("/me", async (c) => {
     phoneNumber: user.phoneNumber,
     image: user.image,
     role: user.role,
+    hasPassword: passwords > 0,
     vendor,
   });
 });
@@ -207,12 +262,17 @@ app.get("/orders/:code", async (c) => {
   const user = need(c);
   const order = await getCustomerOrder(c.req.param("code"), user.id);
   if (!order) return c.json({ error: "Order not found." }, 404);
+  // Where our own riders are, only while they carry this customer's food.
+  const onTheWay = order.parts.filter((p) => p.status === "OUT_FOR_DELIVERY" && p.deliveryUserId).map((p) => p.deliveryUserId!);
+  const [locations, destination] = await Promise.all([riderLocations(onTheWay), onTheWay.length ? postcodePoint(order.addressPostcode) : null]);
   return c.json({
     ...order,
+    destination,
     status: overallStatus(order.parts),
     parts: order.parts.map(({ deliveries, ...p }) => ({
       ...p,
       delivery: deliveries[0] ?? null, // Parcelo rider, tracking link and the delivery code to give the rider
+      riderLocation: p.status === "OUT_FOR_DELIVERY" && p.deliveryUserId ? (locations.get(p.deliveryUserId) ?? null) : null,
       canCancel: allowedNext(p.status, "CUSTOMER").includes("CANCELLED"),
     })),
   });
@@ -290,6 +350,35 @@ app.get("/vendor/me", async (c) => {
   if (!vendor) return c.json({ error: "No kitchen yet." }, 404);
   // The ID document stays private.
   return c.json({ ...vendor, idDocumentKey: undefined });
+});
+
+/** Edit the kitchen's details (JSON, same fields as the application). */
+app.put("/vendor/profile", async (c) => {
+  const { vendor } = await needVendor(c);
+  await updateVendorProfile(vendor.id, await c.req.json());
+  return c.json({ ok: true });
+});
+
+/** Cover photo: multipart "photo". */
+app.post("/vendor/cover", async (c) => {
+  const { vendor } = await needVendor(c);
+  const photo = (await c.req.formData()).get("photo");
+  if (!(photo instanceof File) || photo.size === 0) throw new AppError("Attach a photo.");
+  const image = await saveUpload(photo, { folder: "kitchens" });
+  await db.vendor.update({ where: { id: vendor.id }, data: { coverImage: image } });
+  return c.json({ image: publicUrl(image, 800) });
+});
+
+app.post("/vendor/categories", async (c) => {
+  const { vendor } = await needVendor(c);
+  const { name } = z.object({ name: z.string() }).parse(await c.req.json());
+  return c.json(await createCategory(vendor.id, name), 201);
+});
+
+app.delete("/vendor/categories/:id", async (c) => {
+  const { vendor } = await needVendor(c);
+  await deleteCategory(vendor.id, c.req.param("id"));
+  return c.json({ ok: true });
 });
 
 app.put("/vendor/availability", async (c) => {
@@ -448,8 +537,19 @@ app.post("/delivery/orders/:id/status", async (c) => {
   const user = need(c, ["DELIVERY", "ADMIN"]);
   const body = statusBody.parse(await c.req.json());
   await changeStatus(c.req.param("id"), body.status, { id: user.id, role: "DELIVERY" }, body);
+  if (body.status === "DELIVERED") await forgetIfDone(user.id);
   return c.json({ ok: true });
 });
+
+/** The rider's position, sent by the app also from the background. { active: false } tells it to stop. */
+app.post("/delivery/location", async (c) => {
+  const user = need(c, ["DELIVERY", "ADMIN"]);
+  return c.json({ active: await saveRiderLocation(user.id, await c.req.json()) });
+});
+
+// ───────────────────────────── Admin ─────────────────────────────
+
+app.route("/admin", adminApi);
 
 // ───────────────────────────── Notifications (the bell) ─────────────────────────────
 

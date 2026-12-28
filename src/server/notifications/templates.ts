@@ -4,6 +4,7 @@
  */
 export type TemplateKey =
   | "otp"
+  | "email_code"
   | "password_reset"
   | "verify_email"
   | "order_placed"
@@ -24,6 +25,7 @@ export type Template = { sms?: string; subject?: string; email?: string };
 
 export const TEMPLATE_INFO: Record<TemplateKey, { label: string; vars: string[] }> = {
   otp: { label: "Login code (SMS)", vars: ["code"] },
+  email_code: { label: "Login code (email)", vars: ["code"] },
   password_reset: { label: "Password reset (email)", vars: ["name", "url"] },
   verify_email: { label: "Confirm email address", vars: ["name", "url"] },
   order_placed: { label: "Order confirmation to customer", vars: ["name", "code", "total", "url"] },
@@ -43,6 +45,10 @@ export const TEMPLATE_INFO: Record<TemplateKey, { label: string; vars: string[] 
 
 export const DEFAULT_TEMPLATES: Record<TemplateKey, Template> = {
   otp: { sms: "Your Foodli code is {{code}}. It expires in 5 minutes. Never share it." },
+  email_code: {
+    subject: "Your Foodli code",
+    email: "Hi,\n\nYour Foodli code is {{code}}\n\nType it in the app. It works for 10 minutes. Never share it: Foodli staff will never ask for it.\n\nIf you didn't ask for a code, ignore this email.",
+  },
   password_reset: {
     subject: "Reset your Foodli password",
     email: "Hi {{name}},\n\nUse this link to set a new password:\n{{url}}\n\nIf you didn't ask for this, ignore this email.",
